@@ -45,7 +45,11 @@ The product catalog lives in the `products` table. Edit `src/data/catalog.json`,
 - `src/lib/match.ts`: ΔE2000 product and wardrobe matching
 - `src/lib/account.ts`: Supabase auth and data
 
-## Health check
+## Health check (in Supabase)
 
-- `/status`: shows whether the website, the Supabase database, Supabase sign-in and email sending are working. It refreshes every 30 seconds.
-- `/api/health`: returns the same information as JSON, with HTTP 200 if everything is healthy and 503 if something is down. Point an uptime monitor such as UptimeRobot or Better Stack at it to get an alert when the site has a problem.
+`supabase/migrations/0003_site_health.sql` checks the site every 5 minutes using pg_cron and pg_net.
+
+- **Where to look:** Supabase → Table Editor → `site_health`. Each row records `healthy`, `database_ok`, `auth_ok`, `email_ok` and `error`, and the last 14 days are kept.
+- **Turning it on:** checks start only once the site is deployed and you set its public URL:
+  `update public.site_config set value = 'https://your-domain.com' where key = 'site_url';`
+- **How it works:** the site's `/api/health` endpoint returns HTTP 200 when everything is fine and 503 when something is wrong.

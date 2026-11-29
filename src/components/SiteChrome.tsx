@@ -77,8 +77,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-neutral-200 py-5 text-center text-xs text-neutral-500">
-        © {new Date().getFullYear()} UColor · Таны зураг таны төхөөрөмжөөс гарахгүй ·{" "}
-        <a href="/status" className="underline hover:text-neutral-800">Системийн төлөв</a>
+        © {new Date().getFullYear()} UColor · Таны зураг таны төхөөрөмжөөс гарахгүй
       </div>
     </footer>
   );
