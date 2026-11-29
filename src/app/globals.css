@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* Sakura theme: blush background, deep rose accent, plum text.
+   Neutrals are re-tinted toward plum so every gray in the app harmonizes with the pink. */
+@theme {
+  --color-neutral-50: #fbf5f7;
+  --color-neutral-100: #f6ecf0;
+  --color-neutral-200: #ecdce3;
+  --color-neutral-300: #dcc6d0;
+  --color-neutral-400: #b79ba8;
+  --color-neutral-500: #937482;
+  --color-neutral-600: #765a67;
+  --color-neutral-700: #5c4451;
+  --color-neutral-800: #45303b;
+  --color-neutral-900: #3b1d2a;
+
+  --color-blush: #fdf6f8;
+  --color-petal: #f9e1e8;
+  --color-rose: #efb8c8;
+  --color-brand: #c2456e;
+  --color-plum: #3b1d2a;
+
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-lora), Georgia, "Times New Roman", serif;
+}
+
+:root {
+  --brand: #c2456e;
+  --brand-dark: #a3355a;
+  --petal: #f9e1e8;
+  --rose: #efb8c8;
+  --bg: #fdf6f8;
+  --fg: #3b1d2a;
+}
+
+@keyframes quiz-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+.quiz-in { animation: quiz-in 220ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .quiz-in { animation: none; } }
+
+/* ---- Mascot motion: a pop-in on every pose change, then a loop that fits the pose ---- */
+.mascot-body { transform-origin: 50% 100%; will-change: transform; }
+.mascot-body[data-pose] { animation: mascot-pop 480ms cubic-bezier(.3,1.5,.6,1) both, var(--loop) 480ms infinite; }
+.mascot-body[data-pose="idle"]   { --loop: mascot-breathe 3.2s ease-in-out; }
+.mascot-body[data-pose="wave"]   { --loop: mascot-sway 1.5s ease-in-out; }
+.mascot-body[data-pose="think"]  { --loop: mascot-tilt 4s ease-in-out; }
+.mascot-body[data-pose="search"] { --loop: mascot-scan 1.6s ease-in-out; }
+.mascot-body[data-pose="look"]   { --loop: mascot-peer 3s ease-in-out; }
+.mascot-body[data-pose="cheer"]  { --loop: mascot-hop 1.2s cubic-bezier(.4,0,.6,1); }
+.mascot-body[data-pose="sad"]    { --loop: mascot-droop 4s ease-in-out; }
+@media (hover: hover) {
+  .mascot:hover .mascot-body[data-pose] { animation: mascot-hop 700ms cubic-bezier(.4,0,.6,1) infinite; }
+}
+
+@keyframes mascot-pop {
+  0% { opacity: 0; transform: translateY(12%) scale(.6); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes mascot-breathe {
+  0%, 100% { transform: none; }
+  50% { transform: scale(.99, 1.025); }
+}
+@keyframes mascot-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes mascot-tilt {
+  0%, 15%, 100% { transform: none; }
+  35%, 70% { transform: rotate(-5deg) translateX(-2%); }
+}
+@keyframes mascot-scan {
+  0%, 100% { transform: translate(-3%, 0) rotate(-2deg); }
+  25% { transform: translate(0, -5%) rotate(0); }
+  50% { transform: translate(3%, 0) rotate(2deg); }
+  75% { transform: translate(0, -5%) rotate(0); }
+}
+@keyframes mascot-peer {
+  0%, 100% { transform: none; }
+  30%, 45% { transform: translateX(-3%) rotate(-2deg); }
+  65%, 80% { transform: translateX(3%) rotate(2deg); }
+}
+@keyframes mascot-hop {
+  0%, 100% { transform: none; }
+  10% { transform: scale(1.06, .93); }
+  40% { transform: translateY(-14%) scale(.97, 1.04); }
+  70% { transform: none; }
+  80% { transform: scale(1.04, .95); }
+}
+@keyframes mascot-droop {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(2%) scale(1.01, .975) rotate(-1.5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-body[data-pose], .mascot:hover .mascot-body[data-pose] { animation: none; }
+}
+
+html { scroll-behavior: smooth; }
+html, body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--rose); color: var(--fg); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

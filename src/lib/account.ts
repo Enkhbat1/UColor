@@ -1,0 +1,187 @@
+"use client";
+// Optional account layer (Supabase). Everything here is opt-in: guests never touch it,
+// and no photo is ever sent — only computed numbers and hex codes.
+import type { SupabaseClient, Session } from "@supabase/supabase-js";
+import { useEffect, useState } from "react";
+import type { SeasonId } from "./palettes";
+import type { Product } from "./match";
+import catalog from "@/data/catalog.json";
+
+const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+// supabase-js is loaded lazily, and only when accounts are configured, to keep first load small.
+let clientP: Promise<SupabaseClient> | null = null;
+export function supabase(): Promise<SupabaseClient> | null {
+  if (!URL_ || !KEY) return null;
+  if (!clientP) clientP = import("@supabase/supabase-js").then(({ createClient }) =>
+    createClient(URL_, KEY, { auth: { persistSession: true, detectSessionInUrl: true } }));
+  return clientP;
+}
+export const accountsEnabled = () => Boolean(URL_ && KEY);
+
+/** Current session, kept live. `undefined` while loading. */
+export function useSession(): Session | null | undefined {
+  const [s, setS] = useState<Session | null | undefined>(accountsEnabled() ? undefined : null);
+  useEffect(() => {
+    const p = supabase();
+    if (!p) return;
+    let unsub = () => {};
+    let alive = true;
+    p.then((sb) => {
+      if (!alive) return;
+      sb.auth.getSession().then(({ data }) => alive && setS(data.session));
+      const { data } = sb.auth.onAuthStateChange((_e, session) => alive && setS(session));
+      unsub = () => data.subscription.unsubscribe();
+    });
+    return () => { alive = false; unsub(); };
+  }, []);
+  return s;
+}
+
+async function must() {
+  const p = supabase();
+  if (!p) throw new Error("Бүртгэлийн үйлчилгээ тохируулаагүй байна.");
+  return p;
+}
+async function uid() {
+  const { data } = await (await must()).auth.getUser();
+  if (!data.user) throw new Error("Нэвтрээгүй байна.");
+  return data.user.id;
+}
+const check = <T,>(r: { data: T; error: { message: string } | null }) => {
+  if (r.error) throw new Error(friendly(r.error.message));
+  return r.data;
+};
+
+// ---------- Auth: 6-digit email code (also works as a magic link) ----------
+export async function sendCode(email: string) {
+  const r = await (await must()).auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true, emailRedirectTo: location.origin + "/account" },
+  });
+  if (r.error) throw new Error(friendly(r.error.message));
+}
+/** Turns network / rate-limit errors into Mongolian messages. */
+function friendly(msg: string): string {
+  if (/fetch|network|Load failed/i.test(msg)) return "Сервертэй холбогдож чадсангүй. Интернэт холболтоо шалгаад дахин оролдоно уу.";
+  if (/rate|seconds|too many/i.test(msg)) return "Хэт олон оролдлого хийлээ. Түр хүлээгээд дахин оролдоно уу.";
+  if (/invalid.*email|email.*invalid/i.test(msg)) return "Имэйл хаяг буруу байна.";
+  return msg;
+}
+export async function verifyCode(email: string, token: string) {
+  const r = await (await must()).auth.verifyOtp({ email, token, type: "email" });
+  if (r.error) throw new Error("Код буруу эсвэл хугацаа нь дууссан байна.");
+}
+export async function signOut() { await (await must()).auth.signOut(); }
+
+/** Google (Gmail) sign-in; returns to the page the user started on. */
+export async function signInWithGoogle(next = location.pathname) {
+  const r = await (await must()).auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + next, queryParams: { prompt: "select_account" } },
+  });
+  if (r.error) throw new Error(friendly(r.error.message));
+}
+
+// ---------- Email the result to the signed-in user ----------
+export async function emailResult(r: { season: SeasonId; runnerUp: SeasonId; skinHex: string; undertone: string; depthLabel: string }): Promise<string> {
+  const { data } = await (await must()).auth.getSession();
+  if (!data.session) throw new Error("Нэвтрээгүй байна.");
+  let res: Response;
+  try {
+    res = await fetch("/api/email-result", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
+      body: JSON.stringify(r),
+    });
+  } catch { throw new Error(friendly("fetch")); }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error ?? "Имэйл илгээж чадсангүй.");
+  return body.to as string;
+}
+
+// ---------- Consent ----------
+export async function getConsent(): Promise<boolean> {
+  const id = await uid();
+  const r = await (await must()).from("profiles").select("history_consent").eq("id", id).maybeSingle();
+  return Boolean(check(r)?.history_consent);
+}
+export async function setConsent(v: boolean) {
+  const id = await uid();
+  check(await (await must()).from("profiles").upsert({ id, history_consent: v, consent_at: v ? new Date().toISOString() : null }));
+}
+
+// ---------- Analyses ----------
+export interface SavedAnalysis {
+  id: string;
+  season: SeasonId;
+  runner_up: SeasonId;
+  skin_hex: string;
+  undertone: string;
+  depth_label: string;
+  confidence: number | null;
+  created_at: string;
+}
+export async function saveAnalysis(a: Omit<SavedAnalysis, "id" | "created_at"> & { traits?: unknown }) {
+  const user_id = await uid();
+  check(await (await must()).from("analyses").insert({ ...a, user_id }));
+}
+export async function listAnalyses(): Promise<SavedAnalysis[]> {
+  return check(await (await must()).from("analyses").select("*").order("created_at", { ascending: false }).limit(50)) ?? [];
+}
+export async function deleteAnalysis(id: string) {
+  check(await (await must()).from("analyses").delete().eq("id", id));
+}
+
+// ---------- Saved colors ----------
+export async function listFavorites(): Promise<string[]> {
+  const rows = check(await (await must()).from("saved_colors").select("hex").order("created_at")) ?? [];
+  return rows.map((r: { hex: string }) => r.hex.toUpperCase());
+}
+export async function setFavorite(hex: string, on: boolean) {
+  const user_id = await uid();
+  if (on) check(await (await must()).from("saved_colors").upsert({ user_id, hex }));
+  else check(await (await must()).from("saved_colors").delete().eq("user_id", user_id).eq("hex", hex));
+}
+
+// ---------- Wardrobe ----------
+export interface WardrobeItem { id: string; name: string; category: string; hex: string; created_at: string }
+export async function listWardrobe(): Promise<WardrobeItem[]> {
+  return check(await (await must()).from("wardrobe_items").select("*").order("created_at", { ascending: false })) ?? [];
+}
+export async function addWardrobe(item: { name: string; category: string; hex: string }) {
+  const user_id = await uid();
+  check(await (await must()).from("wardrobe_items").insert({ ...item, user_id }));
+}
+export async function removeWardrobe(id: string) {
+  check(await (await must()).from("wardrobe_items").delete().eq("id", id));
+}
+
+/** Deletes every row this user owns (history, colors, wardrobe, profile). */
+export async function deleteAllMyData() {
+  const id = await uid();
+  const sb = await must();
+  for (const t of ["analyses", "saved_colors", "wardrobe_items"]) check(await sb.from(t).delete().eq("user_id", id));
+  check(await sb.from("profiles").delete().eq("id", id));
+}
+
+// ---------- Products ----------
+let productsP: Promise<Product[]> | null = null;
+/** Products from Supabase when configured (falls back to the bundled sample catalog). */
+export function loadProducts(): Promise<Product[]> {
+  if (!productsP) {
+    const p = supabase();
+    const fallback = catalog as Product[];
+    const timeout = new Promise<Product[]>((res) => setTimeout(() => res(fallback), 3000));
+    productsP = !p
+      ? Promise.resolve(fallback)
+      : Promise.race([
+          p.then((sb) => sb.from("products").select("id,name,brand,category,kind,hex,url").eq("active", true))
+            .then((r) => (r.error || !r.data?.length ? fallback : (r.data as Product[])))
+            .catch(() => fallback),
+          timeout,
+        ]);
+  }
+  return productsP;
+}
