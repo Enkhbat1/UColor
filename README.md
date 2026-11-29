@@ -17,7 +17,7 @@ The camera needs HTTPS, or `localhost`.
 Without Supabase keys the app runs in guest-only mode. Product recommendations then use the sample catalog in `src/data/catalog.json`.
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL Editor, run `supabase/migrations/0001_init.sql`, then `supabase/seed.sql`.
+2. In the SQL Editor, run `supabase/migrations/0001_init.sql`, `0002_grants.sql`, then `supabase/seed.sql`.
 3. Copy `.env.example` to `.env.local` and fill in the URL and anon key.
 4. **Authentication → Email Templates → Magic Link**: add `{{ .Token }}` to the template so the email includes a 6-digit code. The magic link keeps working alongside it.
 5. **Authentication → URL Configuration**: add `https://YOUR-DOMAIN/account` and `https://YOUR-DOMAIN/analyze` (plus the same two on `http://localhost:3000`) to Redirect URLs.
@@ -44,3 +44,8 @@ The product catalog lives in the `products` table. Edit `src/data/catalog.json`,
 - `src/lib/classify.ts`: 12-season classification (thresholds still need calibrating)
 - `src/lib/match.ts`: ΔE2000 product and wardrobe matching
 - `src/lib/account.ts`: Supabase auth and data
+
+## Health check
+
+- `/status`: shows whether the website, the Supabase database, Supabase sign-in and email sending are working. It refreshes every 30 seconds.
+- `/api/health`: returns the same information as JSON, with HTTP 200 if everything is healthy and 503 if something is down. Point an uptime monitor such as UptimeRobot or Better Stack at it to get an alert when the site has a problem.
