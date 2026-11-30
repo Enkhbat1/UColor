@@ -143,9 +143,13 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
           )}
 
           <div className="mt-5 flex flex-wrap gap-2">
-            <button onClick={() => exportPaletteCard(seasonId, view.skinHex, view.undertone)}
+            <a href={`/api/book?season=${seasonId}`} download
               className="rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
-              Өнгөний карт татах (PNG)
+              Өнгөний ном татах (PDF)
+            </a>
+            <button onClick={() => exportPaletteCard(seasonId, view.skinHex, view.undertone)}
+              className="rounded-full border border-neutral-300 px-5 py-2.5 text-sm font-semibold hover:bg-neutral-50">
+              Карт (PNG)
             </button>
             <button onClick={share} className="rounded-full border border-neutral-300 px-5 py-2.5 text-sm font-semibold hover:bg-neutral-50">
               Хуваалцах

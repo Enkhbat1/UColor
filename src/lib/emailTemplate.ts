@@ -27,6 +27,7 @@ export function resultEmail(r: { season: SeasonId; runnerUp: SeasonId; skinHex: 
     <tr><td style="padding-top:20px;font:600 12px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#c2456e">${esc(s.family)} · таны улирал</td></tr>
     <tr><td style="font:600 34px Georgia,serif;color:#3b1d2a;padding-top:4px">${esc(s.name)}</td></tr>
     <tr><td style="font:15px/1.5 Arial,sans-serif;color:#5b4651;padding-top:8px">${esc(s.summary)}</td></tr>
+    <tr><td style="padding-top:14px"><div style="background:#fdf6f8;border-radius:14px;padding:12px 14px;font:14px/1.5 Arial,sans-serif;color:#3b1d2a">📎 <b>Хувийн өнгөний ном (PDF)</b> хавсралтаар ирлээ: палитр, хувцас, үс, нүүр будалт, хумс, хослол, халаасны карт — 11 хуудас. Хэвлэхдээ A4, «100%» сонгоорой.</div></td></tr>
     <tr><td style="padding-top:16px">
       <table role="presentation" cellspacing="0" cellpadding="0"><tr>
         <td style="background:${r.skinHex};width:22px;height:22px;border-radius:11px"></td>

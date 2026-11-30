@@ -2,6 +2,12 @@
 
 /** @type {import("next").NextConfig} */
 const nextConfig = {
+  // The PDF book is printed with headless Chromium on the server.
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
+  outputFileTracingIncludes: {
+    "/api/book": ["./node_modules/@sparticuz/chromium/bin/**"],
+    "/api/email-result": ["./node_modules/@sparticuz/chromium/bin/**"],
+  },
   async headers() {
     return [
       {

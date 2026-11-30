@@ -31,7 +31,7 @@ export default function EmailStatus({ view }: { view: ResultView }) {
       <span aria-hidden>{state === "sent" ? "✅" : state === "error" ? "⚠️" : "✉️"}</span>
       <span className="flex-1">
         {state === "sending" && "Үр дүнг таны Gmail рүү илгээж байна…"}
-        {state === "sent" && <>Таны палитрыг <b>{msg}</b> руу илгээлээ. Имэйлээ шалгаарай!</>}
+        {state === "sent" && <>Таны өнгөний номыг (PDF) <b>{msg}</b> руу илгээлээ. Имэйлээ шалгаарай!</>}
         {state === "error" && msg}
       </span>
       {state !== "sending" && (

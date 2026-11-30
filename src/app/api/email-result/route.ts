@@ -5,8 +5,10 @@
 import { NextResponse } from "next/server";
 import { SEASONS, SeasonId } from "@/lib/palettes";
 import { resultEmail } from "@/lib/emailTemplate";
+import { bookPdf, bookFileName } from "@/lib/book/pdf";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -32,7 +34,7 @@ export async function POST(req: Request) {
   if (!token) return fail(401, "Нэвтэрнэ үү.");
   const u = await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: SB_KEY, Authorization: `Bearer ${token}` } });
   if (!u.ok) return fail(401, "Нэвтрэлтийн хугацаа дууссан байна. Дахин нэвтэрнэ үү.");
-  const user = (await u.json()) as { id: string; email?: string; email_confirmed_at?: string };
+  const user = (await u.json()) as { id: string; email?: string; email_confirmed_at?: string; user_metadata?: { full_name?: string; name?: string } };
   if (!user.email || !user.email_confirmed_at) return fail(400, "Баталгаажсан имэйл хаяг олдсонгүй.");
 
   let b: Record<string, unknown>;
@@ -51,14 +53,23 @@ export async function POST(req: Request) {
   const link = `${origin}/analyze#r=${Buffer.from(json).toString("base64url")}`;
   const mail = resultEmail(r, link);
 
+  // The personal color book (PDF) goes along as an attachment. If it can't be built, the email still goes out.
+  let attachments: { filename: string; content: string }[] | undefined;
+  try {
+    const name = String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? "").trim() || undefined;
+    attachments = [{ filename: bookFileName(r.season), content: (await bookPdf(r.season, name)).toString("base64") }];
+  } catch (e) {
+    console.error("book pdf", e);
+  }
+
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to: [user.email], subject: mail.subject, html: mail.html, text: mail.text }),
+    body: JSON.stringify({ from: FROM, to: [user.email], subject: mail.subject, html: mail.html, text: mail.text, attachments }),
   });
   if (!res.ok) {
     console.error("resend", res.status, await res.text().catch(() => ""));
     return fail(502, "Имэйл илгээж чадсангүй. Дараа дахин оролдоно уу.");
   }
-  return NextResponse.json({ ok: true, to: user.email });
+  return NextResponse.json({ ok: true, to: user.email, pdf: Boolean(attachments) });
 }
