@@ -245,7 +245,7 @@ function build(id: SeasonId): Book {
     return v;
   };
   const usedB = new Set<string>();
-  const [tHi, tLo] = { light: [97, 34], soft: [94, 22], true: [96, 15], bright: [98, 12], deep: [92, 10] }[p.kind];
+  const [tHi, tLo] = p.family === "winter" ? [100, 2] : { light: [97, 34], soft: [94, 22], true: [96, 15], bright: [98, 12], deep: [92, 10] }[p.kind];
   const targets = Array.from({ length: 16 }, (_, i) => tHi - i * ((tHi - tLo) / 15));
   const base: Sw[] = [];
   for (const t of targets) {
