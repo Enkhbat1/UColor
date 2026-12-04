@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Products from "./Products";
 import SavePanel from "./SavePanel";
 import EmailStatus from "./EmailStatus";
+import BuyBook from "./BuyBook";
+import { BOOK_PRICE, mnt, paymentsEnabled } from "@/lib/business";
 import { Mascot } from "./Mascot";
 import { listFavorites, setFavorite, useSession } from "@/lib/account";
 import { SEASONS, METALS, SeasonId } from "@/lib/palettes";
@@ -32,6 +34,7 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
   const [bad, setBad] = useState(s.avoid[0]);
   const [toast, setToast] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [buying, setBuying] = useState(false);
   const session = useSession();
   const [favs, setFavs] = useState<Set<string> | null>(null);
   const drapeRef = useRef<HTMLElement>(null);
@@ -143,10 +146,17 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
           )}
 
           <div className="mt-5 flex flex-wrap gap-2">
-            <a href={`/api/book?season=${seasonId}`} download
-              className="rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
-              Өнгөний ном татах (PDF)
-            </a>
+            {paymentsEnabled() ? (
+              <button onClick={() => setBuying(true)}
+                className="rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+                Өнгөний ном (PDF) · {mnt(BOOK_PRICE)}
+              </button>
+            ) : (
+              <a href={`/api/book?season=${seasonId}`} download
+                className="rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+                Өнгөний ном татах (PDF)
+              </a>
+            )}
             <button onClick={() => exportPaletteCard(seasonId, view.skinHex, view.undertone)}
               className="rounded-full border border-neutral-300 px-5 py-2.5 text-sm font-semibold hover:bg-neutral-50">
               Карт (PNG)
@@ -185,6 +195,11 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
       <Products seasonId={seasonId} onTry={(hex) => { setGood(hex); drapeRef.current?.scrollIntoView({ behavior: "smooth" }); }} />
 
       <SavePanel view={view} />
+
+      {buying && (
+        <BuyBook season={seasonId} onClose={() => setBuying(false)}
+          resumeUrl={encodeShare({ season: view.season, runnerUp: view.runnerUp, skinHex: view.skinHex, undertone: view.undertone, depthLabel: view.depthLabel })} />
+      )}
 
       <section className="mt-10 border-t pt-6">
         <button onClick={() => setShowAll((v) => !v)} className="text-sm font-medium text-neutral-600 underline">

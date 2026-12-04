@@ -54,7 +54,10 @@ export default function App() {
       setError(`Нэвтэрч чадсангүй (${p.get("error_description") ?? p.get("error")}). Дахин оролдоно уу.`);
       history.replaceState(null, "", location.pathname);
     }
-    const shared = decodeShare(location.hash);
+    // A guest who signs in to buy the book comes back here; their result was parked in sessionStorage.
+    const resume = sessionStorage.getItem("ucolor:resume");
+    if (resume) sessionStorage.removeItem("ucolor:resume");
+    const shared = decodeShare(location.hash) ?? (resume ? decodeShare(resume) : null);
     if (shared) { setView(shared); setStage("result"); }
   }, []);
 

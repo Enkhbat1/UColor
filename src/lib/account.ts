@@ -85,7 +85,7 @@ export async function signInWithGoogle(next = location.pathname) {
 }
 
 // ---------- Email the result to the signed-in user ----------
-export async function emailResult(r: { season: SeasonId; runnerUp: SeasonId; skinHex: string; undertone: string; depthLabel: string }): Promise<string> {
+export async function emailResult(r: { season: SeasonId; runnerUp: SeasonId; skinHex: string; undertone: string; depthLabel: string }): Promise<{ to: string; pdf: boolean }> {
   const { data } = await (await must()).auth.getSession();
   if (!data.session) throw new Error("Нэвтрээгүй байна.");
   let res: Response;
@@ -98,7 +98,54 @@ export async function emailResult(r: { season: SeasonId; runnerUp: SeasonId; ski
   } catch { throw new Error(friendly("fetch")); }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error ?? "Имэйл илгээж чадсангүй.");
-  return body.to as string;
+  return { to: body.to as string, pdf: Boolean(body.pdf) };
+}
+
+// ---------- Paid color book (QPay) ----------
+export type { PublicOrder } from "./server/orders";
+import type { PublicOrder } from "./server/orders";
+
+async function authed(path: string, init: RequestInit = {}) {
+  const { data } = await (await must()).auth.getSession();
+  if (!data.session) throw new Error("Нэвтрээгүй байна.");
+  let res: Response;
+  try {
+    res = await fetch(path, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${data.session.access_token}` } });
+  } catch { throw new Error(friendly("fetch")); }
+  return res;
+}
+async function json<T>(res: Response): Promise<T> {
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error ?? "Алдаа гарлаа. Дахин оролдоно уу.");
+  return body as T;
+}
+
+/** Opens (or reuses) a QPay invoice for the book of this season. */
+export async function createBookOrder(season: SeasonId): Promise<PublicOrder> {
+  return json(await authed("/api/pay/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ season, accept: true }) }));
+}
+export async function bookOrderStatus(id: string): Promise<PublicOrder> {
+  return json(await authed(`/api/pay/status?order=${encodeURIComponent(id)}`));
+}
+/** Downloads the paid PDF (the request carries the user's token, so a plain link can't be shared). */
+export async function downloadPaidBook(orderId: string) {
+  const res = await authed(`/api/book?order=${encodeURIComponent(orderId)}`);
+  if (!res.ok) await json(res);
+  const blob = await res.blob();
+  const cd = res.headers.get("content-disposition") ?? "";
+  const m = /filename\*=UTF-8''([^;]+)/.exec(cd);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = m ? decodeURIComponent(m[1]) : "UColor.pdf";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+}
+export interface MyOrder { id: string; order_no: string; season: SeasonId; amount: number; status: string; paid_at: string | null; created_at: string }
+export async function listMyOrders(): Promise<MyOrder[]> {
+  const r = await (await must()).from("orders").select("id,order_no,season,amount,status,paid_at,created_at")
+    .in("status", ["paid", "refunded"]).order("created_at", { ascending: false });
+  if (r.error) return []; // table not migrated yet → just show nothing
+  return r.data as MyOrder[];
 }
 
 // ---------- Consent ----------

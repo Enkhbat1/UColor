@@ -8,13 +8,14 @@ export default function EmailStatus({ view }: { view: ResultView }) {
   const session = useSession();
   const [state, setState] = useState<"sending" | "sent" | "error" | null>(null);
   const [msg, setMsg] = useState("");
+  const [pdf, setPdf] = useState(false);
   const done = useRef<ResultView | null>(null);
 
   const send = async () => {
     setState("sending");
     try {
-      const to = await emailResult({ season: view.season, runnerUp: view.runnerUp, skinHex: view.skinHex, undertone: view.undertone, depthLabel: view.depthLabel });
-      setMsg(to); setState("sent");
+      const r = await emailResult({ season: view.season, runnerUp: view.runnerUp, skinHex: view.skinHex, undertone: view.undertone, depthLabel: view.depthLabel });
+      setMsg(r.to); setPdf(r.pdf); setState("sent");
     } catch (e) { setMsg((e as Error).message); setState("error"); }
   };
 
@@ -31,7 +32,7 @@ export default function EmailStatus({ view }: { view: ResultView }) {
       <span aria-hidden>{state === "sent" ? "✅" : state === "error" ? "⚠️" : "✉️"}</span>
       <span className="flex-1">
         {state === "sending" && "Үр дүнг таны Gmail рүү илгээж байна…"}
-        {state === "sent" && <>Таны өнгөний номыг (PDF) <b>{msg}</b> руу илгээлээ. Имэйлээ шалгаарай!</>}
+        {state === "sent" && <>{pdf ? "Таны өнгөний номыг (PDF)" : "Таны палитрыг"} <b>{msg}</b> руу илгээлээ. Имэйлээ шалгаарай!</>}
         {state === "error" && msg}
       </span>
       {state !== "sending" && (

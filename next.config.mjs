@@ -19,6 +19,10 @@ const nextConfig = {
         headers: [
           { key: "Permissions-Policy", value: "camera=(self)" },
           { key: "Referrer-Policy", value: "no-referrer" },
+          // HTTPS only (QPay contract: SSL/TLS 1.2+). Browsers remember this for 2 years.
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
         ],
       },
     ];

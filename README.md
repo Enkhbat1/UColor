@@ -53,3 +53,33 @@ The product catalog lives in the `products` table. Edit `src/data/catalog.json`,
 - **Turning it on:** checks start only once the site is deployed and you set its public URL:
   `update public.site_config set value = 'https://your-domain.com' where key = 'site_url';`
 - **How it works:** the site's `/api/health` endpoint returns HTTP 200 when everything is fine and 503 when something is wrong.
+
+## Payments (QPay) and legal pages
+
+The analysis stays free. When `NEXT_PUBLIC_BOOK_PRICE_MNT` is set, the 11-page PDF color book becomes a paid product, bought with QPay. Without it, the book is free as before.
+
+**Setup**
+
+1. Run `supabase/migrations/0004_payments.sql` (tables `orders`, `order_events`, `support_requests`).
+2. Fill in the payment and business variables from `.env.example` in your host's environment. `SUPABASE_SERVICE_ROLE_KEY` and `QPAY_*` are server-only: never give them a `NEXT_PUBLIC_` prefix.
+3. Put QPay's official logo (from their brand guide) at `public/qpay-logo.svg`. Until then a text label is shown.
+4. Test with QPay's sandbox (`QPAY_BASE_URL` default), then switch to `https://merchant.qpay.mn/v2`.
+5. `NEXT_PUBLIC_SITE_URL` must be the public HTTPS address: QPay calls `<site>/api/pay/callback`.
+
+**How a purchase works**
+
+1. The user signs in and ticks the terms / refund / privacy box. `POST /api/pay/create` creates an order and a QPay invoice. The price comes from the server.
+2. The user scans the QR code or opens their bank app.
+3. A payment is accepted only after the server asks QPay's `/payment/check`. The callback and the browser's status poll just trigger that check. A conditional update marks the order paid exactly once.
+4. The PDF and a receipt (order no., amount, date, merchant) are emailed. The user can also download it right away and later from «Миний профайл».
+5. Every step is logged in `order_events`: created, invoice, callback, paid, overpaid, emailed, downloaded and so on. This is the delivery proof for disputes. Orders are kept when a user deletes their account.
+
+The same user and season reuses the open invoice, and an already paid book is never invoiced again, which prevents double payments. An `overpaid` event flags orders that need a refund.
+
+**Daily operations (Supabase Table Editor)**
+
+- New complaints and refund requests: `support_requests` where `status = 'new'`. Each one is also emailed to `NEXT_PUBLIC_SUPPORT_EMAIL`.
+- Orders to refund: `order_events` where `type = 'overpaid'`.
+- Refund: return the money in the QPay merchant portal. Then set the order to `status = 'refunded'`, `refunded_at = now()` and fill in `refund_note`, and add an `order_events` row with `type = 'refunded'`.
+
+Legal pages: `/terms`, `/privacy`, `/refund`, `/contact`. Business details come from `src/lib/business.ts` / `NEXT_PUBLIC_BUSINESS_*`.

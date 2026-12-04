@@ -6,6 +6,9 @@ import { NextResponse } from "next/server";
 import { SEASONS, SeasonId } from "@/lib/palettes";
 import { resultEmail } from "@/lib/emailTemplate";
 import { bookPdf, bookFileName } from "@/lib/book/pdf";
+import { paymentsEnabled } from "@/lib/business";
+import { dbConfigured } from "@/lib/server/db";
+import { paidOrderFor } from "@/lib/server/orders";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -51,17 +54,22 @@ export async function POST(req: Request) {
   const json = JSON.stringify([r.season, r.runnerUp, r.skinHex, r.undertone, r.depthLabel]);
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
   const link = `${origin}/analyze#r=${Buffer.from(json).toString("base64url")}`;
-  const mail = resultEmail(r, link);
 
   // The personal color book (PDF) goes along as an attachment. If it can't be built, the email still goes out.
+  // In paid mode it is attached only when this user has bought the book for this season.
   let attachments: { filename: string; content: string }[] | undefined;
-  try {
+  let includeBook = true;
+  if (paymentsEnabled()) {
+    includeBook = dbConfigured() && Boolean(await paidOrderFor(user.id, r.season).catch(() => null));
+  }
+  if (includeBook) try {
     const name = String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? "").trim() || undefined;
     attachments = [{ filename: bookFileName(r.season), content: (await bookPdf(r.season, name)).toString("base64") }];
   } catch (e) {
     console.error("book pdf", e);
   }
 
+  const mail = resultEmail(r, link, Boolean(attachments));
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },

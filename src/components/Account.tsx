@@ -4,8 +4,9 @@ import Link from "next/link";
 import {
   accountsEnabled, useSession, signOut, listAnalyses, deleteAnalysis, listFavorites, setFavorite,
   listWardrobe, addWardrobe, removeWardrobe, deleteAllMyData, getConsent, setConsent,
-  SavedAnalysis, WardrobeItem,
+  SavedAnalysis, WardrobeItem, listMyOrders, downloadPaidBook, MyOrder,
 } from "@/lib/account";
+import { mnt } from "@/lib/business";
 import { SEASONS } from "@/lib/palettes";
 import { colorName, textOn } from "@/lib/color";
 import { matchColor, VERDICT_LABEL, Verdict } from "@/lib/match";
@@ -26,13 +27,14 @@ export default function Account() {
   const [favs, setFavs] = useState<string[]>([]);
   const [wardrobe, setWardrobe] = useState<WardrobeItem[]>([]);
   const [consent, setC] = useState(false);
+  const [orders, setOrders] = useState<MyOrder[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      const [h, f, w, c] = await Promise.all([listAnalyses(), listFavorites(), listWardrobe(), getConsent()]);
-      setHistory(h); setFavs(f); setWardrobe(w); setC(c); setLoaded(true);
+      const [h, f, w, c, o] = await Promise.all([listAnalyses(), listFavorites(), listWardrobe(), getConsent(), listMyOrders()]);
+      setHistory(h); setFavs(f); setWardrobe(w); setC(c); setOrders(o); setLoaded(true);
     } catch (e) { setErr((e as Error).message); setLoaded(true); }
   }, []);
   useEffect(() => { if (session) refresh(); }, [session, refresh]);
@@ -160,9 +162,40 @@ export default function Account() {
         )}
       </section>
 
+      {orders.length > 0 && (
+        <section>
+          <h2 className="text-lg font-semibold">Миний худалдан авалт</h2>
+          <ul className="mt-3 divide-y divide-neutral-200 rounded-2xl bg-white ring-1 ring-neutral-200">
+            {orders.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">Өнгөний ном — {SEASONS[o.season]?.name ?? o.season}</p>
+                  <p className="text-xs text-neutral-500">
+                    {o.order_no} · {mnt(o.amount)} · {new Date(o.paid_at ?? o.created_at).toLocaleDateString("mn-MN")}
+                    {o.status === "refunded" && <span className="ml-1 font-semibold text-amber-700">· Буцаагдсан</span>}
+                  </p>
+                </div>
+                {o.status === "paid" && (
+                  <button onClick={async () => { try { await downloadPaidBook(o.id); } catch (e) { setErr((e as Error).message); } }}
+                    className="rounded-full border border-neutral-300 px-4 py-1.5 text-xs font-semibold hover:bg-neutral-50">
+                    PDF татах
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-neutral-500">
+            Асуулт, буцаалтын хүсэлтээ захиалгын дугаартай нь <Link href="/contact" className="underline">энд</Link> илгээнэ үү.
+          </p>
+        </section>
+      )}
+
       <section className="border-t pt-6">
         <h2 className="text-sm font-semibold text-neutral-700">Өгөгдөл ба нууцлал</h2>
-        <p className="mt-1 text-sm text-neutral-500">Бид таны зургийг хэзээ ч хадгалдаггүй. Доорх товч таны бүх түүх, дуртай өнгө, шүүгээ, тохиргоог бүрмөсөн устгана.</p>
+        <p className="mt-1 text-sm text-neutral-500">
+          Бид таны зургийг хэзээ ч хадгалдаггүй. Доорх товч таны бүх түүх, дуртай өнгө, шүүгээ, тохиргоог бүрмөсөн устгана.
+          Худалдан авалтын бүртгэлийг хуулийн дагуу хадгалах үүрэгтэй тул устгагдахгүй (<Link href="/privacy" className="underline">дэлгэрэнгүй</Link>).
+        </p>
         <button
           onClick={async () => {
             if (!confirm("Таны бүх хадгалсан өгөгдөл бүрмөсөн устгагдана. Үргэлжлүүлэх үү?")) return;

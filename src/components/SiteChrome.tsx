@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { BUSINESS, paymentsEnabled } from "@/lib/business";
+import QPayLogo from "./QPayLogo";
 
 /** Full UColor logo (mark + wordmark + tagline). Source art: public/logo.webp (1467×464 ratio). */
 export function Logo({ className = "h-10" }: { className?: string }) {
@@ -53,7 +55,7 @@ export function SiteHeader({ cta = true }: { cta?: boolean }) {
 export function SiteFooter() {
   return (
     <footer className="border-t border-neutral-200 bg-white/60">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-[1.5fr_1fr_1fr] sm:px-6">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] sm:px-6">
         <div>
           <Logo className="h-12" />
           <p className="mt-4 max-w-xs text-sm text-neutral-600">
@@ -71,13 +73,26 @@ export function SiteFooter() {
         <div>
           <p className="text-sm font-semibold">Мэдээлэл</p>
           <ul className="mt-3 space-y-2 text-sm text-neutral-600">
-            <li><a href="/#privacy" className="hover:text-neutral-900">Нууцлал</a></li>
             <li><a href="/#faq" className="hover:text-neutral-900">Түгээмэл асуулт</a></li>
+            <li><Link href="/terms" className="hover:text-neutral-900">Үйлчилгээний нөхцөл</Link></li>
+            <li><Link href="/privacy" className="hover:text-neutral-900">Нууцлалын бодлого</Link></li>
+            <li><Link href="/refund" className="hover:text-neutral-900">Төлбөр буцаалт</Link></li>
           </ul>
         </div>
+        <div>
+          <p className="text-sm font-semibold">Холбоо барих</p>
+          <ul className="mt-3 space-y-2 text-sm text-neutral-600">
+            <li><a href={`mailto:${BUSINESS.email}`} className="break-all hover:text-neutral-900">{BUSINESS.email}</a></li>
+            <li><a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, "")}`} className="hover:text-neutral-900">{BUSINESS.phone}</a></li>
+            <li><Link href="/contact" className="hover:text-neutral-900">Санал, гомдол илгээх</Link></li>
+          </ul>
+          {paymentsEnabled() && (
+            <p className="mt-4 flex items-center gap-2 text-xs text-neutral-500">Төлбөр: <QPayLogo className="h-5" /></p>
+          )}
+        </div>
       </div>
-      <div className="border-t border-neutral-200 py-5 text-center text-xs text-neutral-500">
-        © {new Date().getFullYear()} UColor · Таны зураг таны төхөөрөмжөөс гарахгүй
+      <div className="border-t border-neutral-200 px-4 py-5 text-center text-xs text-neutral-500">
+        © {new Date().getFullYear()} UColor · {BUSINESS.legalName} · РД {BUSINESS.registerNo} · Таны зураг таны төхөөрөмжөөс гарахгүй
       </div>
     </footer>
   );
