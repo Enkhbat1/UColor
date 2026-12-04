@@ -80,6 +80,7 @@ The same user and season reuses the open invoice, and an already paid book is ne
 
 - New complaints and refund requests: `support_requests` where `status = 'new'`. Each one is also emailed to `NEXT_PUBLIC_SUPPORT_EMAIL`.
 - Orders to refund: `order_events` where `type = 'overpaid'`.
+- e-barimt: set `QPAY_EBARIMT=true` to issue one through QPay after each payment. Results are logged as `ebarimt` / `ebarimt_failed` events.
 - Refund: return the money in the QPay merchant portal. Then set the order to `status = 'refunded'`, `refunded_at = now()` and fill in `refund_note`, and add an `order_events` row with `type = 'refunded'`.
 
 Legal pages: `/terms`, `/privacy`, `/refund`, `/contact`. Business details come from `src/lib/business.ts` / `NEXT_PUBLIC_BUSINESS_*`.

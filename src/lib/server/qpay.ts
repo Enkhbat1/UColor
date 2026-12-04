@@ -37,9 +37,30 @@ async function call<T>(path: string, body?: unknown, method = "POST"): Promise<T
     });
     if (r.status === 401 && attempt === 0) continue; // token expired early → refresh once
     if (!r.ok) throw new Error(`qpay ${path} ${r.status}: ${(await r.text().catch(() => "")).slice(0, 300)}`);
-    return (await r.json()) as T;
+    const text = await r.text(); // DELETE endpoints may answer with an empty body
+    return (text ? JSON.parse(text) : {}) as T;
   }
   throw new Error("qpay unauthorized");
+}
+
+/** DELETE /v2/invoice/{id}: cancels an unpaid invoice so its QR code can no longer be paid. */
+export function cancelInvoice(invoiceId: string) {
+  return call<unknown>(`/invoice/${encodeURIComponent(invoiceId)}`, undefined, "DELETE");
+}
+
+/** e-barimt (VAT receipt) through QPay, enabled with QPAY_EBARIMT=true. */
+export const ebarimtEnabled = () => process.env.QPAY_EBARIMT === "true";
+
+/**
+ * POST /v2/ebarimt_v3/create for a paid payment. Receiver type CITIZEN: an anonymous citizen receipt
+ * unless a phone / register number is given. ⚠️ Confirm the required fields with QPay before enabling.
+ */
+export function createEbarimt(paymentId: string, receiver?: string) {
+  return call<Record<string, unknown>>("/ebarimt_v3/create", {
+    payment_id: paymentId,
+    ebarimt_receiver_type: "CITIZEN",
+    ...(receiver ? { ebarimt_receiver: receiver } : {}),
+  });
 }
 
 export interface QpayInvoice {

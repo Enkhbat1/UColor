@@ -3,7 +3,7 @@
 // never the callback request by itself. Every step is written to order_events as an audit trail.
 import { randomBytes } from "node:crypto";
 import { rest } from "./db";
-import { checkInvoice, createInvoice, QpayInvoice } from "./qpay";
+import { cancelInvoice, checkInvoice, createEbarimt, createInvoice, ebarimtEnabled, QpayInvoice } from "./qpay";
 import { sendMail } from "./mail";
 import { receiptEmail } from "../emailTemplate";
 import { bookPdf, bookFileName } from "../book/pdf";
@@ -78,6 +78,12 @@ export async function openOrder(user: { id: string; email: string; name?: string
     if (synced.amount === BOOK_PRICE && synced.invoice && fresh) return synced;
     await rest(`orders?id=eq.${synced.id}&status=eq.pending`, { method: "PATCH", body: { status: "expired", updated_at: now() } });
     await logEvent(synced.id, "expired", { reason: fresh ? "replaced (price changed or no invoice)" : "older than 24h" });
+    // Cancel the old QR at QPay so nobody pays twice. If it fails, a late payment is still delivered (syncPayment).
+    if (synced.qpay_invoice_id) {
+      await cancelInvoice(synced.qpay_invoice_id)
+        .then(() => logEvent(synced.id, "invoice_cancelled", { invoice_id: synced.qpay_invoice_id }))
+        .catch((e) => logEvent(synced.id, "invoice_cancel_failed", { error: String((e as Error).message).slice(0, 300) }));
+    }
   }
 
   const [order] = await rest<Order[]>("orders", {
@@ -143,6 +149,14 @@ export async function syncPayment(order: Order): Promise<Order> {
     // An old invoice was paid. If this user already owns this book, it is a duplicate purchase → refund.
     const others = done.user_id ? await rest<Order[]>(`orders?user_id=eq.${done.user_id}&season=eq.${done.season}&status=eq.paid&id=neq.${done.id}&select=id&limit=1`) : [];
     await logEvent(done.id, others.length ? "overpaid" : "paid_late", { reason: others.length ? "duplicate purchase of the same book" : "expired invoice was paid" });
+  }
+  if (ebarimtEnabled()) {
+    // One receipt per QPay payment. Failures are logged so the receipt can be issued by hand.
+    for (const p of paid) {
+      await createEbarimt(p.payment_id)
+        .then((r) => logEvent(done.id, "ebarimt", { payment_id: p.payment_id, response: r }))
+        .catch((e) => logEvent(done.id, "ebarimt_failed", { payment_id: p.payment_id, error: String((e as Error).message).slice(0, 300) }));
+    }
   }
   await deliverByEmail(done);
   return (await getOrder(done.id)) ?? done;
