@@ -1,8 +1,9 @@
 // QPay Merchant API v2 client (server-only). Credentials never leave the server.
 // Docs: https://developer.qpay.mn  — sandbox: https://merchant-sandbox.qpay.mn/v2
 const BASE = (process.env.QPAY_BASE_URL || "https://merchant-sandbox.qpay.mn/v2").replace(/\/$/, "");
-const USER = process.env.QPAY_USERNAME;
-const PASS = process.env.QPAY_PASSWORD;
+// QPay calls these client_id / client_secret (older docs: username / password). Either name works.
+const USER = process.env.QPAY_CLIENT_ID || process.env.QPAY_USERNAME;
+const PASS = process.env.QPAY_CLIENT_SECRET || process.env.QPAY_PASSWORD;
 const INVOICE_CODE = process.env.QPAY_INVOICE_CODE;
 
 export const qpayConfigured = () => Boolean(USER && PASS && INVOICE_CODE);
@@ -35,7 +36,7 @@ async function call<T>(path: string, body?: unknown, method = "POST"): Promise<T
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });
-    if (r.status === 401 && attempt === 0) continue; // token expired early → refresh once
+    if ((r.status === 401 || r.status === 403) && attempt === 0) continue; // token rejected → new token, retry once
     if (!r.ok) throw new Error(`qpay ${path} ${r.status}: ${(await r.text().catch(() => "")).slice(0, 300)}`);
     const text = await r.text(); // DELETE endpoints may answer with an empty body
     return (text ? JSON.parse(text) : {}) as T;

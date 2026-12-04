@@ -61,7 +61,7 @@ The analysis stays free. When `NEXT_PUBLIC_BOOK_PRICE_MNT` is set, the 11-page P
 **Setup**
 
 1. Run `supabase/migrations/0004_payments.sql` (tables `orders`, `order_events`, `support_requests`).
-2. Fill in the payment and business variables from `.env.example` in your host's environment. `SUPABASE_SERVICE_ROLE_KEY` and `QPAY_*` are server-only: never give them a `NEXT_PUBLIC_` prefix.
+2. Fill in the payment and business variables from `.env.example` in your host's environment. `SUPABASE_SERVICE_ROLE_KEY` and `QPAY_*` (client_id → `QPAY_CLIENT_ID`, client_secret → `QPAY_CLIENT_SECRET`) are server-only: never give them a `NEXT_PUBLIC_` prefix.
 3. Put QPay's official logo (from their brand guide) at `public/qpay-logo.svg`. Until then a text label is shown.
 4. Test with QPay's sandbox (`QPAY_BASE_URL` default), then switch to `https://merchant.qpay.mn/v2`.
 5. `NEXT_PUBLIC_SITE_URL` must be the public HTTPS address: QPay calls `<site>/api/pay/callback`.
