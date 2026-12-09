@@ -52,6 +52,12 @@ export async function paidOrderFor(userId: string, season: SeasonId): Promise<Or
   return rows[0] ?? null;
 }
 
+/** Has this user paid at all? One payment unlocks every season's result and book. */
+export async function hasPaid(userId: string): Promise<boolean> {
+  const rows = await rest<Order[]>(`orders?user_id=eq.${enc(userId)}&status=eq.paid&limit=1&select=id`);
+  return rows.length > 0;
+}
+
 function newOrderNo() {
   const d = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ulaanbaatar", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, "");
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

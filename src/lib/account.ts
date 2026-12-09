@@ -140,7 +140,14 @@ export async function bookOrderStatus(id: string, check = false): Promise<Public
 }
 /** Downloads the paid PDF (the request carries the user's token, so a plain link can't be shared). */
 export async function downloadPaidBook(orderId: string) {
-  const res = await authed(`/api/book?order=${encodeURIComponent(orderId)}`);
+  return downloadFrom(`/api/book?order=${encodeURIComponent(orderId)}`);
+}
+/** Any season's book, for a user who has paid once (one payment unlocks every season). */
+export async function downloadSeasonBook(season: SeasonId) {
+  return downloadFrom(`/api/book?season=${encodeURIComponent(season)}`);
+}
+async function downloadFrom(path: string) {
+  const res = await authed(path);
   if (!res.ok) await json(res);
   const blob = await res.blob();
   const cd = res.headers.get("content-disposition") ?? "";

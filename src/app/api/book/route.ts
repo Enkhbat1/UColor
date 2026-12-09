@@ -7,7 +7,7 @@ import { SEASONS, SeasonId } from "@/lib/palettes";
 import { bookPdf, bookFileName } from "@/lib/book/pdf";
 import { paymentsEnabled } from "@/lib/business";
 import { clientIp, displayName, rateLimiter, sharedLimited, userFromRequest } from "@/lib/server/db";
-import { getOrder, logEvent, markDelivered } from "@/lib/server/orders";
+import { getOrder, hasPaid, logEvent, markDelivered } from "@/lib/server/orders";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -28,10 +28,18 @@ export async function GET(req: Request) {
   if (paymentsEnabled()) {
     const user = await userFromRequest(req);
     if (!user) return fail(401, "Нэвтэрнэ үү.");
-    const order = await getOrder(params.get("order") ?? "").catch(() => null);
-    if (!order || order.user_id !== user.id) return fail(404, "Захиалга олдсонгүй.");
-    if (order.status !== "paid") return fail(402, "Төлбөр төлөгдөөгүй байна.");
-    season = order.season; name = order.customer_name ?? displayName(user); orderId = order.id;
+    const s = params.get("season");
+    if (s && !params.get("order")) {
+      // Any paid order unlocks every season's book for this user.
+      if (!(s in SEASONS)) return fail(400, "Буруу улирал.");
+      if (!(await hasPaid(user.id).catch(() => false))) return fail(402, "Төлбөр төлөгдөөгүй байна.");
+      season = s as SeasonId; name = displayName(user);
+    } else {
+      const order = await getOrder(params.get("order") ?? "").catch(() => null);
+      if (!order || order.user_id !== user.id) return fail(404, "Захиалга олдсонгүй.");
+      if (order.status !== "paid") return fail(402, "Төлбөр төлөгдөөгүй байна.");
+      season = order.season; name = order.customer_name ?? displayName(user); orderId = order.id;
+    }
   } else {
     const s = params.get("season") ?? "";
     if (!(s in SEASONS)) return fail(400, "Буруу улирал.");

@@ -8,7 +8,7 @@ import { resultEmail } from "@/lib/emailTemplate";
 import { bookPdf, bookFileName } from "@/lib/book/pdf";
 import { paymentsEnabled } from "@/lib/business";
 import { dbConfigured, sharedLimited } from "@/lib/server/db";
-import { paidOrderFor } from "@/lib/server/orders";
+import { hasPaid } from "@/lib/server/orders";
 import { REPLY_TO } from "@/lib/server/mail";
 
 export const runtime = "nodejs";
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
   let includeBook = true;
   if (paymentsEnabled()) {
     // Paid mode: the result itself is paid content, so nothing is emailed before payment.
-    includeBook = dbConfigured() && Boolean(await paidOrderFor(user.id, r.season).catch(() => null));
+    includeBook = dbConfigured() && await hasPaid(user.id).catch(() => false);
     if (!includeBook) return fail(402, "Үр дүнгээ төлбөр төлсний дараа имэйлээр авна.");
   }
   if (includeBook) try {

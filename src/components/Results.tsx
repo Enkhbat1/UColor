@@ -6,7 +6,7 @@ import EmailStatus from "./EmailStatus";
 import BuyBook from "./BuyBook";
 import { BOOK_LIST_PRICE, BOOK_PRICE, mnt, onSale, paymentsEnabled } from "@/lib/business";
 import { Mascot } from "./Mascot";
-import { listFavorites, listMyOrders, setFavorite, useSession } from "@/lib/account";
+import { downloadSeasonBook, listFavorites, listMyOrders, setFavorite, useSession } from "@/lib/account";
 import type { Session } from "@supabase/supabase-js";
 import { SEASONS, METALS, SeasonId } from "@/lib/palettes";
 import { colorName, textOn } from "@/lib/color";
@@ -35,11 +35,11 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
   const [bad, setBad] = useState(s.avoid[0]);
   const [toast, setToast] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [buying, setBuying] = useState(false);
   const session = useSession();
   const [favs, setFavs] = useState<Set<string> | null>(null);
   const drapeRef = useRef<HTMLElement>(null);
-  const [paid, recheckPaid] = usePaidSeason(view.season, session);
+  const [paid, paidSeasons, recheckPaid] = usePaid(session);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   useEffect(() => {
     if (session) listFavorites().then((f) => setFavs(new Set(f))).catch(() => setFavs(null));
@@ -95,8 +95,8 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
         </div>
       )}
 
-      {/* Paid mode: the receipt email after payment already carries the book. */}
-      {a && !paymentsEnabled() && <EmailStatus view={view} />}
+      {/* Paid mode: the season just bought already came by email with the receipt; any other season is emailed here. */}
+      {a && (!paymentsEnabled() || !paidSeasons.has(view.season)) && <EmailStatus view={view} />}
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         {/* Drape comparison */}
@@ -158,9 +158,14 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
 
           <div className="mt-5 flex flex-wrap gap-2">
             {paymentsEnabled() ? (
-              <button onClick={() => setBuying(true)}
-                className="rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
-                Өнгөний ном (PDF) · {onSale() && <s className="mr-1 font-normal opacity-70">{mnt(BOOK_LIST_PRICE)}</s>}{mnt(BOOK_PRICE)}
+              <button disabled={pdfBusy}
+                onClick={async () => {
+                  setPdfBusy(true);
+                  try { await downloadSeasonBook(seasonId); } catch (e) { flash((e as Error).message); }
+                  setPdfBusy(false);
+                }}
+                className="rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                {pdfBusy ? "Бэлдэж байна…" : "Өнгөний ном татах (PDF)"}
               </button>
             ) : (
               <a href={`/api/book?season=${seasonId}`} download
@@ -206,11 +211,6 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
       <Products seasonId={seasonId} onTry={(hex) => { setGood(hex); drapeRef.current?.scrollIntoView({ behavior: "smooth" }); }} />
 
       <SavePanel view={view} />
-
-      {buying && (
-        <BuyBook season={seasonId} onClose={() => setBuying(false)}
-          resumeUrl={encodeShare({ season: view.season, runnerUp: view.runnerUp, skinHex: view.skinHex, undertone: view.undertone, depthLabel: view.depthLabel })} />
-      )}
 
       <section className="mt-10 border-t pt-6">
         <button onClick={() => setShowAll((v) => !v)} className="text-sm font-medium text-neutral-600 underline">
@@ -325,11 +325,13 @@ function Palette({ title, hint, colors, selected, onPick, onCopy, avoid, favs, o
 }
 
 /**
- * Has the signed-in user paid for this season's book? `true` outside paid mode.
- * `undefined` while checking. Returns a function to check again (after a payment).
+ * Has the signed-in user paid (once, for any season)? One payment unlocks every season.
+ * `true` outside paid mode, `undefined` while checking. Also returns the seasons whose book was
+ * bought (their PDF already came with the receipt email) and a function to check again.
  */
-function usePaidSeason(season: SeasonId, session: Session | null | undefined): [boolean | undefined, () => void] {
+function usePaid(session: Session | null | undefined): [boolean | undefined, Set<SeasonId>, () => void] {
   const [paid, setPaid] = useState<boolean | undefined>(paymentsEnabled() ? undefined : true);
+  const [seasons, setSeasons] = useState<Set<SeasonId>>(new Set());
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!paymentsEnabled()) return;
@@ -337,11 +339,16 @@ function usePaidSeason(season: SeasonId, session: Session | null | undefined): [
     if (!session) { setPaid(false); return; }
     let alive = true;
     listMyOrders()
-      .then((orders) => alive && setPaid(orders.some((o) => o.season === season && o.status === "paid")))
+      .then((orders) => {
+        if (!alive) return;
+        const done = orders.filter((o) => o.status === "paid");
+        setSeasons(new Set(done.map((o) => o.season)));
+        setPaid(done.length > 0);
+      })
       .catch(() => alive && setPaid(false));
     return () => { alive = false; };
-  }, [season, session, tick]);
-  return [paid, () => setTick((t) => t + 1)];
+  }, [session, tick]);
+  return [paid, seasons, () => setTick((t) => t + 1)];
 }
 
 /** What a visitor sees before paying: no season, colors or traits — only the offer. */
@@ -362,7 +369,7 @@ function Locked({ view, portrait, checking, onRestart, onDeletePhoto, onPaid }: 
         <h2 className="font-display mt-3 text-3xl font-semibold tracking-tight">Таны үр дүн бэлэн боллоо!</h2>
         <p className="mt-2 text-neutral-600">Төлбөр төлсний дараа бүх үр дүн тань шууд нээгдэнэ.</p>
         <ul className="mx-auto mt-5 max-w-sm space-y-2 text-left text-sm text-neutral-700">
-          {["Таны өнгөний улирал (12-оос)", "Тохирох өнгөний палитр, зайлсхийх өнгө", "Зохих металл, зургаар өнгө турших", "11 хуудас хувийн өнгөний ном (PDF), имэйлээр"].map((t) => (
+          {["Таны өнгөний улирал (12-оос)", "Тохирох өнгөний палитр, зайлсхийх өнгө", "Зохих металл, зургаар өнгө турших", "11 хуудас хувийн өнгөний ном (PDF) — имэйлээр автоматаар ирнэ", "Нэг удаа төлөхөд бүх улирал нээгдэнэ"].map((t) => (
             <li key={t} className="flex items-start gap-2"><span aria-hidden className="text-[var(--brand)]">🔒</span>{t}</li>
           ))}
         </ul>
