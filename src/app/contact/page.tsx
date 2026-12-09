@@ -17,10 +17,12 @@ export default function ContactPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Имэйл</p>
           <p className="mt-1 break-all font-semibold text-neutral-900">{BUSINESS.email}</p>
         </a>
-        <a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, "")}`} className="!no-underline rounded-2xl bg-white p-4 ring-1 ring-neutral-200 hover:ring-[var(--brand)]">
-          <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Утас</p>
-          <p className="mt-1 font-semibold text-neutral-900">{BUSINESS.phone}</p>
-        </a>
+        {BUSINESS.phone && (
+          <a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, "")}`} className="!no-underline rounded-2xl bg-white p-4 ring-1 ring-neutral-200 hover:ring-[var(--brand)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Утас</p>
+            <p className="mt-1 font-semibold text-neutral-900">{BUSINESS.phone}</p>
+          </a>
+        )}
         {BUSINESS.facebook ? (
           <a href={BUSINESS.facebook} target="_blank" rel="noopener noreferrer" className="!no-underline rounded-2xl bg-white p-4 ring-1 ring-neutral-200 hover:ring-[var(--brand)]">
             <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Facebook</p>

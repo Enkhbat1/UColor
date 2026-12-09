@@ -15,8 +15,8 @@ export const BUSINESS = {
   address: env(process.env.NEXT_PUBLIC_BUSINESS_ADDRESS, "[Хаяг]"),
   /** Support email for questions, complaints and refunds. */
   email: env(process.env.NEXT_PUBLIC_SUPPORT_EMAIL, "[support@your-domain]"),
-  /** Support phone (Mongolian number). */
-  phone: env(process.env.NEXT_PUBLIC_SUPPORT_PHONE, "[+976 ....-....]"),
+  /** Support phone. Intentionally not shown anywhere (owner's choice): contact is by email and the form. */
+  phone: "",
   /** Optional Facebook page URL. */
   facebook: process.env.NEXT_PUBLIC_SUPPORT_FACEBOOK?.trim() || "",
   /** Service category as registered with QPay. */

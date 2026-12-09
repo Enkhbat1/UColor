@@ -33,7 +33,7 @@ export function MerchantInfo() {
         <li>Регистрийн дугаар: {BUSINESS.registerNo}</li>
         <li>Хаяг: {BUSINESS.address}</li>
         <li>Имэйл: <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a></li>
-        <li>Утас: <a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, "")}`}>{BUSINESS.phone}</a></li>
+        {BUSINESS.phone && <li>Утас: <a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, "")}`}>{BUSINESS.phone}</a></li>}
         <li>Үйл ажиллагааны чиглэл: {BUSINESS.activity}</li>
       </ul>
     </section>

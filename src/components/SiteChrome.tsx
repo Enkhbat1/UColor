@@ -83,7 +83,7 @@ export function SiteFooter() {
           <p className="text-sm font-semibold">Холбоо барих</p>
           <ul className="mt-3 space-y-2 text-sm text-neutral-600">
             <li><a href={`mailto:${BUSINESS.email}`} className="break-all hover:text-neutral-900">{BUSINESS.email}</a></li>
-            <li><a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, "")}`} className="hover:text-neutral-900">{BUSINESS.phone}</a></li>
+            {BUSINESS.phone && <li><a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, "")}`} className="hover:text-neutral-900">{BUSINESS.phone}</a></li>}
             <li><Link href="/contact" className="hover:text-neutral-900">Санал, гомдол илгээх</Link></li>
           </ul>
           {paymentsEnabled() && (

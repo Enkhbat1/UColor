@@ -80,7 +80,7 @@ export default function TermsPage() {
       <section>
         <h2>{paid ? "9" : "8"}. Гомдол, маргаан</h2>
         <ol>
-          <li>Санал, гомдлоо <Link href="/contact">холбоо барих хуудас</Link>, <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> эсвэл {BUSINESS.phone} утсаар гаргана. Бид ажлын {BUSINESS.replyDays} өдөрт багтаан хүлээн авснаа мэдэгдэж, ажлын {REFUND.decideDays} өдөрт шийдвэрлэнэ.</li>
+          <li>Санал, гомдлоо <Link href="/contact">холбоо барих хуудас</Link>, <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> хаягаар{BUSINESS.phone && <> эсвэл {BUSINESS.phone} утсаар</>} гаргана. Бид ажлын {BUSINESS.replyDays} өдөрт багтаан хүлээн авснаа мэдэгдэж, ажлын {REFUND.decideDays} өдөрт шийдвэрлэнэ.</li>
           <li>Маргааныг эхлээд харилцан тохиролцох замаар шийдвэрлэнэ. Тохиролцоонд хүрээгүй бол Монгол Улсын хууль тогтоомжийн дагуу эрх бүхий байгууллагаар шийдвэрлүүлнэ.</li>
         </ol>
       </section>

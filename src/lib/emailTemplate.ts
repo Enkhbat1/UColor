@@ -72,12 +72,12 @@ export function receiptEmail(o: {
       ${row("Хүлээн авагч", o.email)}
     </table></td></tr>
     <tr><td style="padding-top:20px;font:13px/1.6 Arial,sans-serif;color:#6b5560">
-      Асуулт, гомдол, төлбөр буцаалтын хүсэлтээ <a href="mailto:${esc(o.supportEmail)}" style="color:#c2456e">${esc(o.supportEmail)}</a>, ${esc(o.supportPhone)} эсвэл
+      Асуулт, гомдол, төлбөр буцаалтын хүсэлтээ <a href="mailto:${esc(o.supportEmail)}" style="color:#c2456e">${esc(o.supportEmail)}</a>${o.supportPhone ? `, ${esc(o.supportPhone)}` : ""} эсвэл
       <a href="${esc(o.siteUrl)}/contact" style="color:#c2456e">холбоо барих хуудсаар</a> илгээнэ үү. Захиалгын дугаараа заавал бичээрэй.
       <a href="${esc(o.siteUrl)}/refund" style="color:#c2456e">Төлбөр буцаалтын журам</a> · <a href="${esc(o.siteUrl)}/terms" style="color:#c2456e">Үйлчилгээний нөхцөл</a>
     </td></tr>
     <tr><td style="padding-top:18px;font:12px/1.5 Arial,sans-serif;color:#9a8790">Худалдагч: ${esc(o.merchant)} · РД: ${esc(o.registerNo)}</td></tr>
   </table></td></tr></table></body></html>`;
-  const text = `UColor — төлбөр амжилттай\n\nЗахиалга: ${o.orderNo}\nБүтээгдэхүүн: Хувийн өнгөний ном — ${s.name}\nДүн: ${o.amount}\nОгноо: ${o.paidAt}\nТөлбөр: QPay\n\nPDF ном хавсралтаар ирлээ.\nАсуулт, гомдол: ${o.supportEmail}, ${o.supportPhone}\nБуцаалтын журам: ${o.siteUrl}/refund\n\nХудалдагч: ${o.merchant} · РД: ${o.registerNo}`;
+  const text = `UColor — төлбөр амжилттай\n\nЗахиалга: ${o.orderNo}\nБүтээгдэхүүн: Хувийн өнгөний ном — ${s.name}\nДүн: ${o.amount}\nОгноо: ${o.paidAt}\nТөлбөр: QPay\n\nPDF ном хавсралтаар ирлээ.\nАсуулт, гомдол: ${o.supportEmail}${o.supportPhone ? `, ${o.supportPhone}` : ""}\nБуцаалтын журам: ${o.siteUrl}/refund\n\nХудалдагч: ${o.merchant} · РД: ${o.registerNo}`;
   return { subject: `Таны өнгөний ном — захиалга ${o.orderNo}`, html, text };
 }

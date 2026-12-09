@@ -162,7 +162,7 @@ export default function BuyBook({ season, resumeUrl, onClose }: { season: Season
 
         {err && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{err}</p>}
         <p className="mt-5 text-center text-xs text-neutral-400">
-          Асуудал гарвал: <Link href="/contact" className="underline">{BUSINESS.email}</Link> · {BUSINESS.phone}
+          Асуудал гарвал: <Link href="/contact" className="underline">{BUSINESS.email}</Link>{BUSINESS.phone && ` · ${BUSINESS.phone}`}
         </p>
       </div>
     </div>

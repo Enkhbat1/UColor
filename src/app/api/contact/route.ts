@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     // Confirm only to a verified, signed-in address: otherwise anyone could make us email any stranger.
     if (user?.email && user.email_confirmed_at) await sendMail({
       to: user.email, subject: `Таны хүсэлтийг хүлээн авлаа — ${ticketNo}`,
-      html: `<p style="font:15px/1.5 Arial,sans-serif">Сайн байна уу, ${esc(name)}.</p><p style="font:15px/1.5 Arial,sans-serif">Таны «${esc(TOPICS[topic])}» хүсэлтийг <b>${ticketNo}</b> дугаартай бүртгэлээ. Бид ажлын ${BUSINESS.replyDays} өдөрт багтаан хариу өгнө.</p>${body}<p style="font:12px Arial,sans-serif;color:#9a8790">UColor · ${esc(BUSINESS.email)} · ${esc(BUSINESS.phone)}</p>`,
+      html: `<p style="font:15px/1.5 Arial,sans-serif">Сайн байна уу, ${esc(name)}.</p><p style="font:15px/1.5 Arial,sans-serif">Таны «${esc(TOPICS[topic])}» хүсэлтийг <b>${ticketNo}</b> дугаартай бүртгэлээ. Бид ажлын ${BUSINESS.replyDays} өдөрт багтаан хариу өгнө.</p>${body}<p style="font:12px Arial,sans-serif;color:#9a8790">UColor · ${esc(BUSINESS.email)}${BUSINESS.phone ? ` · ${esc(BUSINESS.phone)}` : ""}</p>`,
       text: `Таны хүсэлтийг ${ticketNo} дугаартай бүртгэлээ. Бид ажлын ${BUSINESS.replyDays} өдөрт багтаан хариу өгнө.\n\n${message}`,
     }).catch((e) => console.error("contact confirm", e));
   }

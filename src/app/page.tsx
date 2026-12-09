@@ -62,7 +62,7 @@ function Hero() {
             </a>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-neutral-600">
-            {["Үнэгүй", "Бүртгэл шаардлагагүй", "Зураг серверт илгээгдэхгүй", "~2 минут"].map((t) => (
+            {["Бүртгэл шаардлагагүй", "Зураг серверт илгээгдэхгүй", "~2 минут"].map((t) => (
               <li key={t} className="flex items-center gap-1.5"><Check /> {t}</li>
             ))}
           </ul>
