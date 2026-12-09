@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { sendCode, signInWithGoogle, verifyCode } from "@/lib/account";
+import GoogleButton, { googleButtonEnabled } from "./GoogleButton";
 
 /** Sign-in: Google (Gmail) first; email → 6-digit code as a fallback. Creates the account on first use. */
 export default function SignIn({ compact, next }: { compact?: boolean; next?: string }) {
@@ -10,6 +11,8 @@ export default function SignIn({ compact, next }: { compact?: boolean; next?: st
   const [showEmail, setShowEmail] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [gsiFailed, setGsiFailed] = useState(false);
+  const useGsi = googleButtonEnabled() && !gsiFailed;
 
   const go = async (fn: () => Promise<void>) => {
     setBusy(true); setErr(null);
@@ -19,10 +22,16 @@ export default function SignIn({ compact, next }: { compact?: boolean; next?: st
 
   return (
     <div className={compact ? "" : "mx-auto max-w-sm"}>
-      <button type="button" disabled={busy} onClick={() => go(() => signInWithGoogle(next))}
-        className="flex w-full items-center justify-center gap-3 rounded-full bg-white px-5 py-3 text-sm font-semibold text-neutral-800 shadow-sm ring-1 ring-neutral-300 transition hover:bg-neutral-50 disabled:opacity-50">
-        <GoogleIcon /> Google (Gmail)-ээр нэвтрэх
-      </button>
+      {useGsi ? (
+        <div className={busy ? "pointer-events-none opacity-50" : ""}>
+          <GoogleButton next={next} onFail={() => setGsiFailed(true)} onBusy={setBusy} onError={(m) => setErr(m)} />
+        </div>
+      ) : (
+        <button type="button" disabled={busy} onClick={() => go(() => signInWithGoogle(next))}
+          className="flex w-full items-center justify-center gap-3 rounded-full bg-white px-5 py-3 text-sm font-semibold text-neutral-800 shadow-sm ring-1 ring-neutral-300 transition hover:bg-neutral-50 disabled:opacity-50">
+          <GoogleIcon /> Google (Gmail)-ээр нэвтрэх
+        </button>
+      )}
 
       {!showEmail ? (
         <button type="button" onClick={() => setShowEmail(true)} className="mx-auto mt-3 block text-xs text-neutral-500 underline">

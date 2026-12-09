@@ -30,6 +30,10 @@ export const BUSINESS = {
 /** Price of the PDF color book in MNT. Unset → the book stays free and QPay is off. */
 export const BOOK_PRICE = Number(process.env.NEXT_PUBLIC_BOOK_PRICE_MNT ?? 0) || 0;
 export const paymentsEnabled = () => BOOK_PRICE > 0;
+/** Optional regular price, shown crossed out next to BOOK_PRICE while the book is on sale. */
+export const BOOK_LIST_PRICE = Number(process.env.NEXT_PUBLIC_BOOK_LIST_PRICE_MNT ?? 0) || 0;
+export const onSale = () => BOOK_PRICE > 0 && BOOK_LIST_PRICE > BOOK_PRICE;
+export const salePercent = () => (onSale() ? Math.round((1 - BOOK_PRICE / BOOK_LIST_PRICE) * 100) : 0);
 
 export const mnt = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}₮`;
 

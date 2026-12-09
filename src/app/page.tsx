@@ -3,7 +3,7 @@ import { SiteHeader, SiteFooter } from "@/components/SiteChrome";
 import ShareRedirect from "@/components/ShareRedirect";
 import { SEASONS, SeasonId } from "@/lib/palettes";
 import { Mascot, MascotSay } from "@/components/Mascot";
-import { BOOK_PRICE, mnt, paymentsEnabled } from "@/lib/business";
+import { BOOK_LIST_PRICE, BOOK_PRICE, mnt, onSale, paymentsEnabled } from "@/lib/business";
 
 const FAMILIES: { name: string; note: string; ids: SeasonId[] }[] = [
   { name: "Хавар", note: "Дулаан · тод · гэрэлтэй", ids: ["light-spring", "true-spring", "bright-spring"] },
@@ -353,7 +353,7 @@ function Privacy() {
 
 function Faq() {
   const qa = [
-    ["Үнэтэй юу?", paymentsEnabled() ? `Шинжилгээ, палитр, өнгөний карт үнэгүй, бүртгэл шаардлагагүй. 11 хуудас хувийн өнгөний ном (PDF) нь ${mnt(BOOK_PRICE)} бөгөөд QPay-ээр төлнө.` : "Үгүй. Шинжилгээ, палитр, өнгөний карт бүгд үнэгүй, бүртгэл шаардлагагүй."],
+    ["Үнэтэй юу?", paymentsEnabled() ? `Шинжилгээ, палитр, өнгөний карт үнэгүй, бүртгэл шаардлагагүй. 11 хуудас хувийн өнгөний ном (PDF) нь ${onSale() ? `хямдралтай ${mnt(BOOK_PRICE)} (энгийн үнэ ${mnt(BOOK_LIST_PRICE)})` : mnt(BOOK_PRICE)} бөгөөд QPay-ээр төлнө.` : "Үгүй. Шинжилгээ, палитр, өнгөний карт бүгд үнэгүй, бүртгэл шаардлагагүй."],
     ["Үр дүн хэр нарийвчлалтай вэ?", "Зургийн өнгөний хэмжилтийг таны хариулттай нэгтгэдэг тул ганц зургаас илүү найдвартай. Өдрийн тархмал гэрэлд, будалтгүй авсан зураг хамгийн сайн үр дүн өгнө."],
     ["Ямар зураг хэрэгтэй вэ?", "Нүүр тань урд талаас нь тод харагдах хөрөг зураг. JPEG, PNG, WebP, 10 МБ хүртэл. Шүүлтүүртэй (filter) зураг ашиглахгүй байхыг зөвлөе."],
     ["Нүүр будалттай байж болох уу?", "Болно, гэхдээ суурь будаг арьсны жинхэнэ өнгийг өөрчилдөг тул будалтгүй зураг илүү үнэн үр дүн өгнө."],

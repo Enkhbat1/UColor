@@ -8,13 +8,16 @@ import { useEffect, useRef, useState } from "react";
  */
 export default function QPayLogo({ className = "h-5" }: { className?: string }) {
   const [ok, setOk] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
+  // Hidden until it loads, so a missing file never flashes a broken-image icon.
   // A server-rendered <img> can fail before React attaches onError, so check once after mount too.
   useEffect(() => {
     const img = ref.current;
-    if (img?.complete && img.naturalWidth === 0) setOk(false);
+    if (img?.complete) { if (img.naturalWidth === 0) setOk(false); else setLoaded(true); }
   }, []);
   if (!ok) return <span className="font-bold tracking-tight">QPay</span>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img ref={ref} src="/qpay-logo.svg" alt="QPay" className={`w-auto ${className}`} onError={() => setOk(false)} />;
+  return <img ref={ref} src="/qpay-logo.svg" alt="QPay" className={`w-auto ${className} ${loaded ? "" : "invisible"}`}
+    onLoad={() => setLoaded(true)} onError={() => setOk(false)} />;
 }

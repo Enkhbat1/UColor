@@ -9,6 +9,7 @@ import { bookPdf, bookFileName } from "@/lib/book/pdf";
 import { paymentsEnabled } from "@/lib/business";
 import { dbConfigured } from "@/lib/server/db";
 import { paidOrderFor } from "@/lib/server/orders";
+import { REPLY_TO } from "@/lib/server/mail";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to: [user.email], subject: mail.subject, html: mail.html, text: mail.text, attachments }),
+    body: JSON.stringify({ from: FROM, to: [user.email], subject: mail.subject, html: mail.html, text: mail.text, attachments, reply_to: REPLY_TO }),
   });
   if (!res.ok) {
     console.error("resend", res.status, await res.text().catch(() => ""));

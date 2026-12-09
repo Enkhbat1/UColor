@@ -1,6 +1,6 @@
 import Link from "next/link";
 import LegalPage, { MerchantInfo } from "@/components/LegalPage";
-import { BOOK_PRICE, BUSINESS, REFUND, mnt, paymentsEnabled } from "@/lib/business";
+import { BOOK_LIST_PRICE, BOOK_PRICE, BUSINESS, REFUND, mnt, onSale, paymentsEnabled } from "@/lib/business";
 
 export const metadata = { title: "Үйлчилгээний нөхцөл — UColor" };
 
@@ -15,7 +15,7 @@ export default function TermsPage() {
         <h2>1. Үйлчилгээний тухай</h2>
         <ol>
           <li>Сайт нь таны хөрөг зураг болон асуултын хариултад үндэслэн 12 улирлын өнгөний аль төрөлд хамаарахыг тооцоолж, хувцас, нүүр будалт, гоёлын өнгөний <b>зөвлөмж</b> өгнө.</li>
-          <li>Өнгөний шинжилгээ, палитр, өнгөний карт үнэгүй.{paid && <> Хувийн өнгөний ном (PDF, 11 хуудас) нь төлбөртэй дижитал бүтээгдэхүүн бөгөөд одоогийн үнэ <b>{mnt(BOOK_PRICE)}</b>.</>}</li>
+          <li>Өнгөний шинжилгээ, палитр, өнгөний карт үнэгүй.{paid && <> Хувийн өнгөний ном (PDF, 11 хуудас) нь төлбөртэй дижитал бүтээгдэхүүн бөгөөд одоогийн үнэ <b>{mnt(BOOK_PRICE)}</b>{onSale() && <> (хямдралтай; энгийн үнэ {mnt(BOOK_LIST_PRICE)})</>}. Төлбөр нь захиалга үүсгэх үеийн үнээр тооцогдоно.</>}</li>
           <li>Үр дүн нь зургийн гэрэлтүүлэг, камер, будалт зэргээс хамааран зөрж болох зөвлөмжийн шинжтэй мэдээлэл бөгөөд мэргэжлийн гоо сайхны, эрүүл мэндийн дүгнэлт биш.</li>
         </ol>
       </section>

@@ -70,7 +70,7 @@ The analysis stays free. When `NEXT_PUBLIC_BOOK_PRICE_MNT` is set, the 11-page P
 
 1. The user signs in and ticks the terms / refund / privacy box. `POST /api/pay/create` creates an order and a QPay invoice. The price comes from the server.
 2. The user scans the QR code or opens their bank app.
-3. A payment is accepted only after the server asks QPay's `/payment/check`. The callback and the browser's status poll just trigger that check. A conditional update marks the order paid exactly once.
+3. A payment is accepted only after the server asks QPay's `/payment/check`. The callback (QPay always gets `200 SUCCESS`) triggers that check. The browser only polls our own database; QPay is asked directly only when the buyer presses "Төлсөн", at most once per 20 s per order, because QPay forbids polling `/payment/check` on a timer. A conditional update marks the order paid exactly once.
 4. The PDF and a receipt (order no., amount, date, merchant) are emailed. The user can also download it right away and later from «Миний профайл».
 5. Every step is logged in `order_events`: created, invoice, callback, paid, overpaid, emailed, downloaded and so on. This is the delivery proof for disputes. Orders are kept when a user deletes their account.
 
@@ -81,6 +81,6 @@ The same user and season reuses the open invoice, and an already paid book is ne
 - New complaints and refund requests: `support_requests` where `status = 'new'`. Each one is also emailed to `NEXT_PUBLIC_SUPPORT_EMAIL`.
 - Orders to refund: `order_events` where `type = 'overpaid'`.
 - e-barimt: set `QPAY_EBARIMT=true` to issue one through QPay after each payment. Results are logged as `ebarimt` / `ebarimt_failed` events.
-- Refund: return the money in the QPay merchant portal. Then set the order to `status = 'refunded'`, `refunded_at = now()` and fill in `refund_note`, and add an `order_events` row with `type = 'refunded'`.
+- Refund: QPay's refund API works only for card payments. Bank-app (P2P) payments are returned by a bank transfer. Return the money that way or in the QPay merchant portal. Then set the order to `status = 'refunded'`, `refunded_at = now()` and fill in `refund_note`, and add an `order_events` row with `type = 'refunded'`.
 
 Legal pages: `/terms`, `/privacy`, `/refund`, `/contact`. Business details come from `src/lib/business.ts` / `NEXT_PUBLIC_BUSINESS_*`.

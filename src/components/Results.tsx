@@ -4,7 +4,7 @@ import Products from "./Products";
 import SavePanel from "./SavePanel";
 import EmailStatus from "./EmailStatus";
 import BuyBook from "./BuyBook";
-import { BOOK_PRICE, mnt, paymentsEnabled } from "@/lib/business";
+import { BOOK_LIST_PRICE, BOOK_PRICE, mnt, onSale, paymentsEnabled } from "@/lib/business";
 import { Mascot } from "./Mascot";
 import { listFavorites, setFavorite, useSession } from "@/lib/account";
 import { SEASONS, METALS, SeasonId } from "@/lib/palettes";
@@ -149,7 +149,7 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
             {paymentsEnabled() ? (
               <button onClick={() => setBuying(true)}
                 className="rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
-                Өнгөний ном (PDF) · {mnt(BOOK_PRICE)}
+                Өнгөний ном (PDF) · {onSale() && <s className="mr-1 font-normal opacity-70">{mnt(BOOK_LIST_PRICE)}</s>}{mnt(BOOK_PRICE)}
               </button>
             ) : (
               <a href={`/api/book?season=${seasonId}`} download

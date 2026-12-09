@@ -7,6 +7,8 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/book": ["./node_modules/@sparticuz/chromium/bin/**"],
     "/api/email-result": ["./node_modules/@sparticuz/chromium/bin/**"],
+    // A paid order mails the PDF from whichever route notices the payment first.
+    "/api/pay/*": ["./node_modules/@sparticuz/chromium/bin/**"],
   },
   async headers() {
     return [

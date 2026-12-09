@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { bookOrderStatus, createBookOrder, downloadPaidBook, useSession, PublicOrder } from "@/lib/account";
-import { BOOK_PRICE, BUSINESS, REFUND, mnt } from "@/lib/business";
+import { BOOK_LIST_PRICE, BOOK_PRICE, BUSINESS, REFUND, mnt, onSale, salePercent } from "@/lib/business";
 import { SEASONS, SeasonId } from "@/lib/palettes";
 import SignIn from "./SignIn";
 import QPayLogo from "./QPayLogo";
@@ -31,7 +31,8 @@ export default function BuyBook({ season, resumeUrl, onClose }: { season: Season
     return () => sessionStorage.removeItem("ucolor:resume");
   }, [session, resumeUrl]);
 
-  // While the invoice is open, ask the server (which asks QPay) every 3 s, for up to 15 minutes.
+  // While the invoice is open, read the order from our own database every 3 s (up to 15 min). QPay's callback
+  // marks it paid there; QPay itself is only asked when the buyer presses the check button.
   useEffect(() => {
     if (order?.status !== "pending") return;
     polls.current = 0;
@@ -51,7 +52,7 @@ export default function BuyBook({ season, resumeUrl, onClose }: { season: Season
     if (!order) return;
     setBusy(true); setErr(null);
     try {
-      const o = await bookOrderStatus(order.id);
+      const o = await bookOrderStatus(order.id, true);
       setOrder(o);
       if (o.status === "pending") setErr("Төлбөр хараахан орж ирээгүй байна. Төлсөн бол хэдэн секунд хүлээгээд дахин шалгана уу.");
     } catch (e) { setErr((e as Error).message); }
@@ -95,7 +96,13 @@ export default function BuyBook({ season, resumeUrl, onClose }: { season: Season
             </ul>
             <div className="mt-5 flex items-baseline justify-between rounded-2xl bg-[var(--bg)] px-4 py-3">
               <span className="text-sm text-neutral-600">Үнэ</span>
-              <span className="text-2xl font-bold">{mnt(BOOK_PRICE)}</span>
+              <span className="flex items-baseline gap-2">
+                {onSale() && <>
+                  <span className="rounded-full bg-[var(--brand)] px-2 py-0.5 text-xs font-semibold text-white">-{salePercent()}%</span>
+                  <s className="text-sm text-neutral-400">{mnt(BOOK_LIST_PRICE)}</s>
+                </>}
+                <span className="text-2xl font-bold">{mnt(BOOK_PRICE)}</span>
+              </span>
             </div>
             <label className="mt-4 flex items-start gap-3 text-sm text-neutral-700">
               <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--brand)]" />

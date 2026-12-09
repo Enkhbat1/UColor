@@ -84,6 +84,16 @@ export async function signInWithGoogle(next = location.pathname) {
   if (r.error) throw new Error(friendly(r.error.message));
 }
 
+/**
+ * Google sign-in that happens on our own domain (Google Identity Services button), so Google's
+ * screen names ucolor.mn instead of the Supabase project URL. `nonce` is the raw value whose
+ * SHA-256 was given to Google.
+ */
+export async function signInWithGoogleIdToken(token: string, nonce: string) {
+  const r = await (await must()).auth.signInWithIdToken({ provider: "google", token, nonce });
+  if (r.error) throw new Error(friendly(r.error.message));
+}
+
 // ---------- Email the result to the signed-in user ----------
 export async function emailResult(r: { season: SeasonId; runnerUp: SeasonId; skinHex: string; undertone: string; depthLabel: string }): Promise<{ to: string; pdf: boolean }> {
   const { data } = await (await must()).auth.getSession();
@@ -124,8 +134,9 @@ async function json<T>(res: Response): Promise<T> {
 export async function createBookOrder(season: SeasonId): Promise<PublicOrder> {
   return json(await authed("/api/pay/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ season, accept: true }) }));
 }
-export async function bookOrderStatus(id: string): Promise<PublicOrder> {
-  return json(await authed(`/api/pay/status?order=${encodeURIComponent(id)}`));
+/** check=true also asks QPay (rate-limited on the server); otherwise only our database is read. */
+export async function bookOrderStatus(id: string, check = false): Promise<PublicOrder> {
+  return json(await authed(`/api/pay/status?order=${encodeURIComponent(id)}${check ? "&check=1" : ""}`));
 }
 /** Downloads the paid PDF (the request carries the user's token, so a plain link can't be shared). */
 export async function downloadPaidBook(orderId: string) {
