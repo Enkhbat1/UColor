@@ -2,7 +2,7 @@
 // "Sign in with Google" rendered by Google Identity Services on our own page. Unlike the
 // redirect flow, Google's consent screen then names this site (ucolor.mn), not the Supabase URL.
 // Falls back to the redirect flow when the client ID is missing or Google's script can't load.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { signInWithGoogleIdToken } from "@/lib/account";
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim();
@@ -41,8 +41,9 @@ async function makeNonce() {
 export const googleButtonEnabled = () => Boolean(CLIENT_ID);
 
 /** Renders Google's button. Calls `onFail` if it can't be shown, so the caller can show the redirect button instead. */
-export default function GoogleButton({ next, onFail, onError, onBusy }: {
+export default function GoogleButton({ next, icon, onFail, onError, onBusy }: {
   next?: string;
+  icon: ReactNode;
   onFail: () => void;
   onError: (msg: string) => void;
   onBusy: (b: boolean) => void;
@@ -60,7 +61,6 @@ export default function GoogleButton({ next, onFail, onError, onBusy }: {
           client_id: CLIENT_ID,
           nonce: nonce.hashed,
           ux_mode: "popup",
-          use_fedcm_for_button: true,
           callback: async ({ credential }: { credential: string }) => {
             onBusy(true);
             try {
@@ -87,10 +87,14 @@ export default function GoogleButton({ next, onFail, onError, onBusy }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Google's button has no Mongolian text, so we show our own Mongolian button and lay Google's
+  // (nearly invisible) on top of it: the click still lands on Google's button.
   return (
-    <div className="flex min-h-[44px] w-full justify-center">
-      <div ref={box} className="flex w-full justify-center" />
-      {!ready && <span className="sr-only">Ачаалж байна…</span>}
+    <div className="relative mx-auto h-10 w-full max-w-[400px]">
+      <div aria-hidden className={`pointer-events-none flex h-full w-full items-center justify-center gap-3 rounded-full bg-white px-5 text-sm font-semibold text-neutral-800 shadow-sm ring-1 ring-neutral-300 ${ready ? "" : "opacity-60"}`}>
+        {icon} Google (Gmail)-ээр нэвтрэх
+      </div>
+      <div ref={box} className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full opacity-[0.01]" />
     </div>
   );
 }

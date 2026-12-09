@@ -24,7 +24,7 @@ export default function SignIn({ compact, next }: { compact?: boolean; next?: st
     <div className={compact ? "" : "mx-auto max-w-sm"}>
       {useGsi ? (
         <div className={busy ? "pointer-events-none opacity-50" : ""}>
-          <GoogleButton next={next} onFail={() => setGsiFailed(true)} onBusy={setBusy} onError={(m) => setErr(m)} />
+          <GoogleButton next={next} icon={<GoogleIcon />}onFail={() => setGsiFailed(true)} onBusy={setBusy} onError={(m) => setErr(m)} />
         </div>
       ) : (
         <button type="button" disabled={busy} onClick={() => go(() => signInWithGoogle(next))}
