@@ -8,7 +8,13 @@ import SignIn from "./SignIn";
 import QPayLogo from "./QPayLogo";
 
 /** Checkout dialog for the paid PDF color book: sign in → accept terms → QPay QR / bank app → download. */
-export default function BuyBook({ season, resumeUrl, onClose }: { season: SeasonId; resumeUrl: string; onClose: () => void }) {
+export default function BuyBook({ season, resumeUrl, onClose, onPaid, hideSeason }: {
+  season: SeasonId; resumeUrl: string; onClose: () => void;
+  /** Called once the order is paid (the result page unlocks). */
+  onPaid?: () => void;
+  /** Don't reveal the season before payment. */
+  hideSeason?: boolean;
+}) {
   const session = useSession();
   const [accept, setAccept] = useState(false);
   const [order, setOrder] = useState<PublicOrder | null>(null);
@@ -43,6 +49,11 @@ export default function BuyBook({ season, resumeUrl, onClose }: { season: Season
     return () => clearInterval(t);
   }, [order?.id, order?.status]);
 
+  useEffect(() => {
+    if (order?.status === "paid") onPaid?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order?.status]);
+
   const start = async () => {
     setBusy(true); setErr(null);
     try { setOrder(await createBookOrder(season)); } catch (e) { setErr((e as Error).message); }
@@ -71,8 +82,8 @@ export default function BuyBook({ season, resumeUrl, onClose }: { season: Season
         className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-6 shadow-xl sm:rounded-3xl">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">Хувийн өнгөний ном · PDF</p>
-            <h2 id="buybook-title" className="font-display mt-1 text-2xl font-semibold">{s.name}</h2>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">{hideSeason && order?.status !== "paid" ? "Үр дүн + өнгөний ном (PDF)" : "Хувийн өнгөний ном · PDF"}</p>
+            <h2 id="buybook-title" className="font-display mt-1 text-2xl font-semibold">{hideSeason && order?.status !== "paid" ? "Таны өнгөний үр дүн" : s.name}</h2>
           </div>
           <button onClick={onClose} aria-label="Хаах" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-xl text-neutral-500 hover:bg-neutral-100">×</button>
         </div>
@@ -89,6 +100,7 @@ export default function BuyBook({ season, resumeUrl, onClose }: { season: Season
         ) : !order ? (
           <div className="mt-4">
             <ul className="space-y-1.5 text-sm text-neutral-700">
+              {hideSeason && <li>• Таны улирал, палитр, металл, зайлсхийх өнгө — сайт дээр шууд нээгдэнэ</li>}
               <li>• 11 хуудас: палитр, хувцас, үс, нүүр будалт, хумс, хослол, халаасны карт</li>
               <li>• Таны нэр бичигдсэн, A4 хэвлэхэд бэлэн</li>
               <li>• Төлсний дараа шууд татаж авах + <b>{session.user.email}</b> руу имэйлээр</li>

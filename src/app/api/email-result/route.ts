@@ -61,7 +61,9 @@ export async function POST(req: Request) {
   let attachments: { filename: string; content: string }[] | undefined;
   let includeBook = true;
   if (paymentsEnabled()) {
+    // Paid mode: the result itself is paid content, so nothing is emailed before payment.
     includeBook = dbConfigured() && Boolean(await paidOrderFor(user.id, r.season).catch(() => null));
+    if (!includeBook) return fail(402, "Үр дүнгээ төлбөр төлсний дараа имэйлээр авна.");
   }
   if (includeBook) try {
     const name = String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? "").trim() || undefined;

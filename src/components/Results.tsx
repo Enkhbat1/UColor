@@ -6,7 +6,8 @@ import EmailStatus from "./EmailStatus";
 import BuyBook from "./BuyBook";
 import { BOOK_LIST_PRICE, BOOK_PRICE, mnt, onSale, paymentsEnabled } from "@/lib/business";
 import { Mascot } from "./Mascot";
-import { listFavorites, setFavorite, useSession } from "@/lib/account";
+import { listFavorites, listMyOrders, setFavorite, useSession } from "@/lib/account";
+import type { Session } from "@supabase/supabase-js";
 import { SEASONS, METALS, SeasonId } from "@/lib/palettes";
 import { colorName, textOn } from "@/lib/color";
 import type { AnalysisResult } from "@/lib/analyze";
@@ -38,6 +39,7 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
   const session = useSession();
   const [favs, setFavs] = useState<Set<string> | null>(null);
   const drapeRef = useRef<HTMLElement>(null);
+  const [paid, recheckPaid] = usePaidSeason(view.season, session);
 
   useEffect(() => {
     if (session) listFavorites().then((f) => setFavs(new Set(f))).catch(() => setFavs(null));
@@ -73,6 +75,14 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
   const a = view.analysis;
   const conf = a ? Math.round(a.confidence * 100) : null;
 
+  // Paid mode: nothing about the result is shown until this season's book is paid for.
+  if (paid !== true) {
+    return (
+      <Locked view={view} portrait={portrait} checking={paid === undefined}
+        onRestart={onRestart} onDeletePhoto={onDeletePhoto} onPaid={recheckPaid} />
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-5xl">
       {a && !a.lighting.ok && (
@@ -85,7 +95,8 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
         </div>
       )}
 
-      {a && <EmailStatus view={view} />}
+      {/* Paid mode: the receipt email after payment already carries the book. */}
+      {a && !paymentsEnabled() && <EmailStatus view={view} />}
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         {/* Drape comparison */}
@@ -310,5 +321,64 @@ function Palette({ title, hint, colors, selected, onPick, onCopy, avoid, favs, o
         ))}
       </ul>
     </section>
+  );
+}
+
+/**
+ * Has the signed-in user paid for this season's book? `true` outside paid mode.
+ * `undefined` while checking. Returns a function to check again (after a payment).
+ */
+function usePaidSeason(season: SeasonId, session: Session | null | undefined): [boolean | undefined, () => void] {
+  const [paid, setPaid] = useState<boolean | undefined>(paymentsEnabled() ? undefined : true);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!paymentsEnabled()) return;
+    if (session === undefined) return;
+    if (!session) { setPaid(false); return; }
+    let alive = true;
+    listMyOrders()
+      .then((orders) => alive && setPaid(orders.some((o) => o.season === season && o.status === "paid")))
+      .catch(() => alive && setPaid(false));
+    return () => { alive = false; };
+  }, [season, session, tick]);
+  return [paid, () => setTick((t) => t + 1)];
+}
+
+/** What a visitor sees before paying: no season, colors or traits — only the offer. */
+function Locked({ view, portrait, checking, onRestart, onDeletePhoto, onPaid }: {
+  view: ResultView;
+  portrait: string | null;
+  checking: boolean;
+  onRestart: () => void;
+  onDeletePhoto: () => void;
+  onPaid: () => void;
+}) {
+  const [buying, setBuying] = useState(false);
+  if (checking) return <p className="py-16 text-center text-sm text-neutral-400">Ачаалж байна…</p>;
+  return (
+    <div className="mx-auto w-full max-w-xl">
+      <div className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-neutral-200 sm:p-8">
+        <Mascot pose="cheer" scarf="#C2456E" className="mx-auto h-28" />
+        <h2 className="font-display mt-3 text-3xl font-semibold tracking-tight">Таны үр дүн бэлэн боллоо!</h2>
+        <p className="mt-2 text-neutral-600">Төлбөр төлсний дараа бүх үр дүн тань шууд нээгдэнэ.</p>
+        <ul className="mx-auto mt-5 max-w-sm space-y-2 text-left text-sm text-neutral-700">
+          {["Таны өнгөний улирал (12-оос)", "Тохирох өнгөний палитр, зайлсхийх өнгө", "Зохих металл, зургаар өнгө турших", "11 хуудас хувийн өнгөний ном (PDF), имэйлээр"].map((t) => (
+            <li key={t} className="flex items-start gap-2"><span aria-hidden className="text-[var(--brand)]">🔒</span>{t}</li>
+          ))}
+        </ul>
+        <button onClick={() => setBuying(true)}
+          className="mt-6 w-full rounded-full bg-[var(--brand)] px-6 py-3.5 font-semibold text-white transition hover:opacity-90">
+          Үр дүнгээ нээх · {onSale() && <s className="mr-1 font-normal opacity-70">{mnt(BOOK_LIST_PRICE)}</s>}{mnt(BOOK_PRICE)}
+        </button>
+        <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+          <button onClick={onRestart} className="text-neutral-500 underline hover:text-neutral-700">Дахин шинжлэх</button>
+          {portrait && <button onClick={onDeletePhoto} className="text-neutral-500 underline hover:text-neutral-700">Зургийг одоо устгах</button>}
+        </div>
+      </div>
+      {buying && (
+        <BuyBook season={view.season} hideSeason onPaid={onPaid} onClose={() => setBuying(false)}
+          resumeUrl={encodeShare({ season: view.season, runnerUp: view.runnerUp, skinHex: view.skinHex, undertone: view.undertone, depthLabel: view.depthLabel })} />
+      )}
+    </div>
   );
 }
