@@ -176,7 +176,7 @@ export async function deliverByEmail(o: Order) {
     const paidAt = new Intl.DateTimeFormat("mn-MN", { timeZone: "Asia/Ulaanbaatar", dateStyle: "medium", timeStyle: "short" }).format(new Date(o.paid_at ?? Date.now()));
     const mail = receiptEmail({
       orderNo: o.order_no, season: o.season, amount: mnt(o.paid_amount ?? o.amount), paidAt, email: o.email,
-      merchant: BUSINESS.legalName, registerNo: BUSINESS.registerNo, supportEmail: BUSINESS.email, supportPhone: BUSINESS.phone, siteUrl: site,
+      merchant: BUSINESS.brand, supportEmail: BUSINESS.email, supportPhone: BUSINESS.phone, siteUrl: site,
     });
     const id = await sendMail({ to: o.email, ...mail, attachments: [{ filename: bookFileName(o.season), content: pdf.toString("base64") }] });
     await logEvent(o.id, "emailed", { to: o.email, resend_id: id ?? null, bytes: pdf.length });

@@ -53,7 +53,7 @@ export function resultEmail(r: { season: SeasonId; runnerUp: SeasonId; skinHex: 
 /** Purchase receipt + delivery email for a paid color book. The PDF goes along as an attachment. */
 export function receiptEmail(o: {
   orderNo: string; season: SeasonId; amount: string; paidAt: string; email: string;
-  merchant: string; registerNo: string; supportEmail: string; supportPhone: string; siteUrl: string;
+  merchant: string; supportEmail: string; supportPhone: string; siteUrl: string;
 }) {
   const s = SEASONS[o.season];
   const row = (k: string, v: string) => `<tr><td style="padding:6px 0;font:14px Arial,sans-serif;color:#6b5560">${esc(k)}</td><td style="padding:6px 0;font:600 14px Arial,sans-serif;color:#3b1d2a;text-align:right">${esc(v)}</td></tr>`;
@@ -76,8 +76,8 @@ export function receiptEmail(o: {
       <a href="${esc(o.siteUrl)}/contact" style="color:#c2456e">холбоо барих хуудсаар</a> илгээнэ үү. Захиалгын дугаараа заавал бичээрэй.
       <a href="${esc(o.siteUrl)}/refund" style="color:#c2456e">Төлбөр буцаалтын журам</a> · <a href="${esc(o.siteUrl)}/terms" style="color:#c2456e">Үйлчилгээний нөхцөл</a>
     </td></tr>
-    <tr><td style="padding-top:18px;font:12px/1.5 Arial,sans-serif;color:#9a8790">Худалдагч: ${esc(o.merchant)} · РД: ${esc(o.registerNo)}</td></tr>
+    <tr><td style="padding-top:18px;font:12px/1.5 Arial,sans-serif;color:#9a8790">Худалдагч: ${esc(o.merchant)}</td></tr>
   </table></td></tr></table></body></html>`;
-  const text = `UColor — төлбөр амжилттай\n\nЗахиалга: ${o.orderNo}\nБүтээгдэхүүн: Хувийн өнгөний ном — ${s.name}\nДүн: ${o.amount}\nОгноо: ${o.paidAt}\nТөлбөр: QPay\n\nPDF ном хавсралтаар ирлээ.\nАсуулт, гомдол: ${o.supportEmail}${o.supportPhone ? `, ${o.supportPhone}` : ""}\nБуцаалтын журам: ${o.siteUrl}/refund\n\nХудалдагч: ${o.merchant} · РД: ${o.registerNo}`;
+  const text = `UColor — төлбөр амжилттай\n\nЗахиалга: ${o.orderNo}\nБүтээгдэхүүн: Хувийн өнгөний ном — ${s.name}\nДүн: ${o.amount}\nОгноо: ${o.paidAt}\nТөлбөр: QPay\n\nPDF ном хавсралтаар ирлээ.\nАсуулт, гомдол: ${o.supportEmail}${o.supportPhone ? `, ${o.supportPhone}` : ""}\nБуцаалтын журам: ${o.siteUrl}/refund\n\nХудалдагч: ${o.merchant}`;
   return { subject: `Таны өнгөний ном — захиалга ${o.orderNo}`, html, text };
 }

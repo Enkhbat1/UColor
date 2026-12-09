@@ -29,9 +29,7 @@ export function MerchantInfo() {
     <section className="rounded-2xl bg-white p-5 ring-1 ring-neutral-200">
       <h2>Үйлчилгээ үзүүлэгч</h2>
       <ul className="!list-none !pl-0 text-sm">
-        <li>Нэр: <b>{BUSINESS.legalName}</b> ({BUSINESS.brand})</li>
-        <li>Регистрийн дугаар: {BUSINESS.registerNo}</li>
-        <li>Хаяг: {BUSINESS.address}</li>
+        <li>Нэр: <b>{BUSINESS.brand}</b></li>
         <li>Имэйл: <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a></li>
         {BUSINESS.phone && <li>Утас: <a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, "")}`}>{BUSINESS.phone}</a></li>}
         <li>Үйл ажиллагааны чиглэл: {BUSINESS.activity}</li>
