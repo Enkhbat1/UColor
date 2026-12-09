@@ -6,7 +6,7 @@ import { NextResponse } from "next/server";
 import { SEASONS, SeasonId } from "@/lib/palettes";
 import { bookPdf, bookFileName } from "@/lib/book/pdf";
 import { paymentsEnabled } from "@/lib/business";
-import { clientIp, displayName, rateLimiter, userFromRequest } from "@/lib/server/db";
+import { clientIp, displayName, rateLimiter, sharedLimited, userFromRequest } from "@/lib/server/db";
 import { getOrder, logEvent, markDelivered } from "@/lib/server/orders";
 
 export const runtime = "nodejs";
@@ -19,7 +19,7 @@ const fail = (status: number, error: string) => NextResponse.json({ error }, { s
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const ip = clientIp(req);
-  if (limited(ip)) return fail(429, "Хэт олон хүсэлт. Түр хүлээгээд дахин оролдоно уу.");
+  if (limited(ip) || await sharedLimited(`book:ip:${ip}`, 30, 3600)) return fail(429, "Хэт олон хүсэлт. Түр хүлээгээд дахин оролдоно уу.");
 
   let season: SeasonId;
   let name: string | undefined;

@@ -7,7 +7,7 @@ import { SEASONS, SeasonId } from "@/lib/palettes";
 import { resultEmail } from "@/lib/emailTemplate";
 import { bookPdf, bookFileName } from "@/lib/book/pdf";
 import { paymentsEnabled } from "@/lib/business";
-import { dbConfigured } from "@/lib/server/db";
+import { dbConfigured, sharedLimited } from "@/lib/server/db";
 import { paidOrderFor } from "@/lib/server/orders";
 import { REPLY_TO } from "@/lib/server/mail";
 
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     undertone: String(b.undertone ?? "").slice(0, 20), depthLabel: String(b.depthLabel ?? "").slice(0, 30),
   };
 
-  if (limited(user.id)) return fail(429, "Хэт олон имэйл илгээлээ. Түр хүлээгээд дахин оролдоно уу.");
+  if (limited(user.id) || await sharedLimited(`email:user:${user.id}`, 5, 3600)) return fail(429, "Хэт олон имэйл илгээлээ. Түр хүлээгээд дахин оролдоно уу.");
 
   const json = JSON.stringify([r.season, r.runnerUp, r.skinHex, r.undertone, r.depthLabel]);
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;

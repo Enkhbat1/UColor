@@ -42,6 +42,21 @@ export const displayName = (u: AuthUser) => String(u.user_metadata?.full_name ??
 
 export const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
 
+/**
+ * Shared rate limit across all server instances (database function public.rate_hit).
+ * True when `key` already had `max` hits in the last `windowSec` seconds. If the database
+ * can't be reached it lets the request through: the in-memory limiters still apply.
+ */
+export async function sharedLimited(key: string, max: number, windowSec: number): Promise<boolean> {
+  if (!dbConfigured()) return false;
+  try {
+    return Boolean(await rest<boolean>("rpc/rate_hit", { method: "POST", body: { p_key: key.slice(0, 200), p_max: max, p_window: windowSec } }));
+  } catch (e) {
+    console.error("rate_hit", e);
+    return false;
+  }
+}
+
 /** Best-effort in-memory rate limiter (per server instance). */
 export function rateLimiter(max: number, windowMs: number) {
   const hits = new Map<string, number[]>();

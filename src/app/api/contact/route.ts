@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { BUSINESS } from "@/lib/business";
-import { clientIp, dbConfigured, rateLimiter, rest, userFromRequest } from "@/lib/server/db";
+import { clientIp, dbConfigured, rateLimiter, rest, sharedLimited, userFromRequest } from "@/lib/server/db";
 import { mailConfigured, sendMail } from "@/lib/server/mail";
 
 export const runtime = "nodejs";
@@ -17,7 +17,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 export async function POST(req: Request) {
   if (!dbConfigured()) return fail(503, `Маягт одоогоор ажиллахгүй байна. ${BUSINESS.email} хаягаар бичнэ үү.`);
-  if (limited(clientIp(req))) return fail(429, "Хэт олон хүсэлт. Түр хүлээгээд дахин оролдоно уу.");
+  if (limited(clientIp(req)) || await sharedLimited(`contact:ip:${clientIp(req)}`, 5, 3600)) return fail(429, "Хэт олон хүсэлт. Түр хүлээгээд дахин оролдоно уу.");
 
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return fail(400, "Буруу хүсэлт."); }

@@ -410,9 +410,13 @@ h1.big{font-size:27pt}
 `;
 
 export function bookHtml(b: Book, who: { name?: string; date?: string } = {}, site = "ucolor.mn") {
+  // A bought book names its owner on every page, which discourages passing the file around.
+  const owner = who.name ? `<div class="owner">${esc(who.name)}-д зориулав · ${esc(site)}</div></section>` : "</section>";
+  const inner = [palettePage, basePage, brightPage, wardrobePage, hairPage, makeupPage, boldPage, nailsPage, combosPage, tipsPage]
+    .map((page) => page(b).replace(/<\/section>\s*$/, owner)).join("");
   return `<!doctype html><html lang="mn"><head><meta charset="utf-8"><title>Хувийн өнгөний ном</title>
-  <style>${FONT_CSS}${CSS}</style></head><body>
-  ${cover(b, who, site)}${palettePage(b)}${basePage(b)}${brightPage(b)}${wardrobePage(b)}${hairPage(b)}${makeupPage(b)}${boldPage(b)}${nailsPage(b)}${combosPage(b)}${tipsPage(b)}
+  <style>${FONT_CSS}${CSS}.owner{position:absolute;left:0;right:0;bottom:24pt;text-align:center;font-size:6.5pt;letter-spacing:.3pt;color:#a8968a}</style></head><body>
+  ${cover(b, who, site)}${inner}
   </body></html>`;
 }
 

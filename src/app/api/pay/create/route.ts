@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { SEASONS, SeasonId } from "@/lib/palettes";
 import { paymentsEnabled } from "@/lib/business";
-import { dbConfigured, displayName, rateLimiter, userFromRequest } from "@/lib/server/db";
+import { dbConfigured, displayName, rateLimiter, sharedLimited, userFromRequest } from "@/lib/server/db";
 import { qpayConfigured } from "@/lib/server/qpay";
 import { openOrder, publicOrder, siteUrl } from "@/lib/server/orders";
 
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   const season = String(b.season ?? "");
   if (!(season in SEASONS)) return fail(400, "Буруу улирал.");
   if (b.accept !== true) return fail(400, "Үйлчилгээний нөхцөл, буцаалтын журмыг зөвшөөрнө үү.");
-  if (limited(user.id)) return fail(429, "Хэт олон хүсэлт. Түр хүлээгээд дахин оролдоно уу.");
+  if (limited(user.id) || await sharedLimited(`pay:user:${user.id}`, 10, 3600)) return fail(429, "Хэт олон хүсэлт. Түр хүлээгээд дахин оролдоно уу.");
 
   // QPay must be able to reach the callback, so a public https:// site address is required.
   const site = siteUrl();
