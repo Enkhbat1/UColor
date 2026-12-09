@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteHeader, SiteFooter } from "@/components/SiteChrome";
 import ShareRedirect from "@/components/ShareRedirect";
+import LandingScene from "@/components/LandingScene";
 import { SEASONS, SeasonId } from "@/lib/palettes";
 import { Mascot, MascotSay } from "@/components/Mascot";
 import { BOOK_LIST_PRICE, BOOK_PRICE, mnt, onSale, paymentsEnabled } from "@/lib/business";
@@ -16,6 +17,7 @@ export default function Landing() {
   return (
     <>
       <ShareRedirect />
+      <LandingScene />
       {/* Warm the face model cache while people read, so analysis starts instantly. */}
       <link rel="prefetch" href="/models/face_landmarker.task" as="fetch" crossOrigin="anonymous" />
       <SiteHeader />
@@ -38,10 +40,8 @@ export default function Landing() {
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-[var(--petal)] blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -left-32 top-64 h-72 w-72 rounded-full bg-[var(--rose)]/40 blur-3xl" />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 sm:px-6 md:grid-cols-[1.1fr_1fr] md:pb-28 md:pt-20">
+    <section className="relative">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-24 pt-14 sm:px-6 md:grid-cols-[1.1fr_1fr] md:pb-40 md:pt-20">
         <div>
           <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-[var(--brand)] ring-1 ring-[var(--rose)]">
             Хувийн өнгөний шинжилгээ
@@ -196,7 +196,7 @@ function What() {
     { t: "Тодосгол", d: "Өнгөнүүд хоорондоо тод ялгардаг уу, эсвэл зөөлөн холилддог уу.", from: "#FF4F9A", to: "#B48A9A" },
   ];
   return (
-    <section className="bg-white py-20 sm:py-24">
+    <section className="bg-white/50 md:backdrop-blur-[6px] py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead
           eyebrow="UColor гэж юу вэ?"
@@ -225,7 +225,7 @@ function How() {
     { n: "04", t: "Өнгөө турших", d: "Санал болгосон өнгийг өөрийн зураг дээр «даавуу» болгон тавьж, зохихгүй өнгөтэй харьцуулна." },
   ];
   return (
-    <section id="how" className="scroll-mt-16 py-20 sm:py-24">
+    <section id="how" className="scroll-mt-16 bg-white/35 md:backdrop-blur-[3px] py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead eyebrow="Хэрхэн ажилладаг вэ" title="Дөрвөн алхам, хоёр орчим минут" />
         <ol className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -255,7 +255,7 @@ function Features() {
     { t: "Карт ба хуваалцах", d: "Өнгөний картаа PNG-ээр татаж, зураггүй холбоосоор найздаа хуваалцана." },
   ];
   return (
-    <section className="bg-white py-20 sm:py-24">
+    <section className="bg-white/50 md:backdrop-blur-[6px] py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead eyebrow="Таны авах үр дүн" title="Нэг шинжилгээ — бүрэн өнгөний гарын авлага" />
         <div className="mt-14 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -278,7 +278,7 @@ function Features() {
 
 function Seasons() {
   return (
-    <section id="seasons" className="scroll-mt-16 py-20 sm:py-24">
+    <section id="seasons" className="scroll-mt-16 bg-white/35 md:backdrop-blur-[3px] py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead
           eyebrow="12 улирал"
@@ -361,7 +361,7 @@ function Faq() {
     ["Утсан дээр ажилладаг уу?", "Тийм. Chrome, Safari, Edge, Firefox-ийн сүүлийн хувилбар дээр утас, компьютерт аль алинд ажиллана."],
   ];
   return (
-    <section id="faq" className="scroll-mt-16 bg-white py-20 sm:py-24">
+    <section id="faq" className="scroll-mt-16 bg-white/50 md:backdrop-blur-[6px] py-20 sm:py-24">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <SectionHead eyebrow="Түгээмэл асуулт" title="Танд асуулт байна уу?" />
         <div className="mt-12 divide-y divide-neutral-200 rounded-3xl bg-[var(--bg)] ring-1 ring-neutral-200">
@@ -382,7 +382,7 @@ function Faq() {
 
 function FinalCta() {
   return (
-    <section className="py-20 sm:py-24">
+    <section className="bg-white/35 md:backdrop-blur-[3px] py-20 sm:py-24">
       <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
         <MascotSay pose="wave" scarf="#C2456E" size="h-32" className="mx-auto w-fit">
           Хамт өнгөө олцгооё!

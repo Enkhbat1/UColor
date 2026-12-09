@@ -98,11 +98,103 @@
 }
 
 html { scroll-behavior: smooth; }
+html { background: var(--bg); }
+body { background: transparent; }
 html, body {
-  background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 ::selection { background: var(--rose); color: var(--fg); }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* ---- Flowing background: soft color blobs drifting behind every page ----
+   Colors echo the four seasons (rose, peach, lavender, butter, mint). Only transform/opacity
+   animate, so it stays smooth on phones; motion stops for people who ask for less. */
+.flow-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--bg); }
+.flow-bg::after { /* faint grain-free veil keeps text contrast high */
+  content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(253,246,248,.05), rgba(253,246,248,.35));
+}
+.flow-blob {
+  position: absolute; width: 52vmax; height: 52vmax; border-radius: 50%;
+  filter: blur(60px); opacity: .8; will-change: transform;
+  animation: var(--flow) var(--dur, 26s) ease-in-out infinite alternate;
+}
+.flow-blob.b1 { background: #f4a7bf; top: -18vmax; left: -14vmax; --flow: flow-a; --dur: 18s; }
+.flow-blob.b2 { background: #ffd2b3; top: 10vh;  right: -20vmax; --flow: flow-b; --dur: 22s; opacity: .85; }
+.flow-blob.b3 { background: #d9c8f5; bottom: -22vmax; left: 8vw; --flow: flow-c; --dur: 26s; }
+.flow-blob.b4 { background: #fbe7a6; top: 38vh; left: -22vmax; --flow: flow-b; --dur: 28s; opacity: .7; width: 40vmax; height: 40vmax; }
+.flow-blob.b5 { background: #bfe8da; bottom: -14vmax; right: -10vmax; --flow: flow-a; --dur: 32s; opacity: .65; width: 38vmax; height: 38vmax; }
+@keyframes flow-a {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(18vw, 12vh, 0) scale(1.15); }
+  100% { transform: translate3d(6vw, 28vh, 0) scale(.95); }
+}
+@keyframes flow-b {
+  0%   { transform: translate3d(0, 0, 0) scale(1.05); }
+  50%  { transform: translate3d(-16vw, 18vh, 0) scale(.9); }
+  100% { transform: translate3d(-24vw, -6vh, 0) scale(1.12); }
+}
+@keyframes flow-c {
+  0%   { transform: translate3d(0, 0, 0) scale(.95); }
+  50%  { transform: translate3d(22vw, -16vh, 0) scale(1.1); }
+  100% { transform: translate3d(-8vw, -24vh, 0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .flow-blob { animation: none; } }
+
+/* ---- Hero scene (HeroScene.tsx): parallax layers + small looping motions ---- */
+.scene { --mx: 0; --my: 0; --sy: 0; }
+.scene .sc-layer {
+  transform: translate3d(calc(var(--mx) * var(--d) * -1.4px), calc(var(--sy) * var(--sp, 0) * 1px + var(--my) * var(--d) * -.6px), 0);
+  transition: transform .35s cubic-bezier(.2,.7,.3,1);
+}
+.sc-sun { transform-box: fill-box; transform-origin: center; animation: sc-pulse 7s ease-in-out infinite alternate; }
+.sc-cloud { animation: sc-drift var(--dur) linear infinite; }
+.sc-bird { animation: sc-fly var(--dur) linear infinite; }
+.sc-wing { transform-box: fill-box; transform-origin: center; animation: sc-flap .55s ease-in-out infinite alternate; }
+.sc-grass { animation: sc-sway var(--dur) ease-in-out infinite alternate; }
+.sc-flower { animation: sc-nod var(--dur) ease-in-out infinite alternate; }
+.sc-spark { animation: sc-glint var(--dur) ease-in-out infinite; opacity: 0; }
+.sc-petal {
+  position: absolute; top: -24px; border-radius: 80% 10% 80% 10%; opacity: .9;
+  animation: sc-fall var(--dur) linear infinite; will-change: transform;
+}
+@keyframes sc-pulse { from { transform: scale(.94); opacity: .85; } to { transform: scale(1.06); opacity: 1; } }
+@keyframes sc-drift { from { transform: translateX(-420px); } to { transform: translateX(1620px); } }
+@keyframes sc-fly {
+  0% { transform: translate(-120px, 0); } 25% { transform: translate(300px, -26px); }
+  50% { transform: translate(760px, 6px); } 75% { transform: translate(1150px, -34px); } 100% { transform: translate(1580px, -10px); }
+}
+@keyframes sc-flap { from { transform: scaleY(1); } to { transform: scaleY(-.35); } }
+@keyframes sc-sway { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+@keyframes sc-nod { from { transform: rotate(-6deg); } to { transform: rotate(5deg); } }
+@keyframes sc-glint { 0%, 100% { opacity: 0; transform: translateX(-10px); } 50% { opacity: .9; transform: translateX(10px); } }
+@keyframes sc-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(calc(var(--drift) * .6), 55vh, 0) rotate(260deg); }
+  100% { transform: translate3d(var(--drift), 115vh, 0) rotate(540deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-sun, .sc-cloud, .sc-bird, .sc-wing, .sc-grass, .sc-flower, .sc-spark, .sc-petal { animation: none; }
+  .sc-petal { display: none; }
+  .scene .sc-layer { transform: none; }
+}
+
+/* ---- LandingScene season particles ---- */
+.sc-fall { position: absolute; top: -30px; animation: sc-fall var(--dur) linear infinite; will-change: transform; }
+.sc-leaf { border-radius: 0 80% 0 80%; opacity: .9; }
+.sc-snow { position: absolute; top: -12px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(150,156,220,.8);
+  animation: sc-snowfall var(--dur) linear infinite; will-change: transform; }
+.sc-mote { position: absolute; bottom: -12px; border-radius: 50%; background: #fff6c8; box-shadow: 0 0 10px 3px rgba(255,236,150,.7);
+  animation: sc-rise var(--dur) ease-in-out infinite; will-change: transform, opacity; }
+.sc-star { transform-box: fill-box; transform-origin: center; animation: sc-twinkle var(--dur) ease-in-out infinite alternate; }
+@keyframes sc-snowfall { from { transform: translate3d(0,0,0); } to { transform: translate3d(var(--drift), 112vh, 0); } }
+@keyframes sc-rise {
+  0% { transform: translate3d(0,0,0); opacity: 0; } 15% { opacity: 1; }
+  85% { opacity: .9; } 100% { transform: translate3d(var(--drift), -80vh, 0); opacity: 0; }
+}
+@keyframes sc-twinkle { from { opacity: .25; transform: scale(.7); } to { opacity: 1; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  .sc-fall, .sc-snow, .sc-mote { display: none; }
+  .sc-star { animation: none; }
+}

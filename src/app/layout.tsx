@@ -16,7 +16,13 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="mn" className={`${inter.variable} ${lora.variable}`}>
-      <body>{children}</body>
+      <body>
+        <div className="flow-bg" aria-hidden>
+          <span className="flow-blob b1" /><span className="flow-blob b2" /><span className="flow-blob b3" />
+          <span className="flow-blob b4" /><span className="flow-blob b5" />
+        </div>
+        {children}
+      </body>
     </html>
   );
 }
