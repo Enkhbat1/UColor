@@ -30,7 +30,7 @@ export function MerchantInfo() {
       <h2>Үйлчилгээ үзүүлэгч</h2>
       <ul className="!list-none !pl-0 text-sm">
         <li>Нэр: <b>{BUSINESS.brand}</b></li>
-        <li>Имэйл: <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a></li>
+        <li>И-мэйл: <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a></li>
         {BUSINESS.phone && <li>Утас: <a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, "")}`}>{BUSINESS.phone}</a></li>}
         <li>Үйл ажиллагааны чиглэл: {BUSINESS.activity}</li>
       </ul>

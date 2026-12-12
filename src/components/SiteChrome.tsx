@@ -19,8 +19,8 @@ export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
 }
 
 const NAV = [
-  { href: "/#how", label: "Хэрхэн ажилладаг" },
-  { href: "/#seasons", label: "12 улирал" },
+  { href: "/#how", label: "Хэрхэн тодорхойлдог вэ" },
+  { href: "/#seasons", label: "12 өнгөний төрөл" },
   { href: "/#privacy", label: "Нууцлал" },
   { href: "/#faq", label: "Түгээмэл асуулт" },
 ];
@@ -31,12 +31,12 @@ export function SiteHeader({ cta = true }: { cta?: boolean }) {
     <header className="sticky top-0 z-40 border-b border-neutral-200/70 bg-[var(--bg)]/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Logo />
-        <nav className="hidden items-center gap-6 text-sm text-neutral-600 md:flex" aria-label="Үндсэн цэс">
+        <nav className="hidden items-center gap-4 whitespace-nowrap text-sm text-neutral-600 min-[1100px]:flex xl:gap-6" aria-label="Үндсэн цэс">
           {NAV.map((n) => <a key={n.href} href={n.href} className="hover:text-neutral-900">{n.label}</a>)}
         </nav>
         <div className="flex items-center gap-2">
           {accounts && (
-            <Link href="/account" className="hidden rounded-full px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-[var(--petal)] sm:block">
+            <Link href="/account" className="hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-[var(--petal)] sm:block">
               Миний профайл
             </Link>
           )}
@@ -59,15 +59,15 @@ export function SiteFooter() {
         <div>
           <Logo className="h-12" />
           <p className="mt-4 max-w-xs text-sm text-neutral-600">
-            Хувийн өнгөний шинжилгээг хүн бүрт хүртээмжтэй, нууцлалтай болгох вэб платформ.
+            Хувийн өнгөө тодорхойлох боломжийг хүн бүрт хялбар, найдвартайгаар хүргэдэг вэб сайт.
           </p>
         </div>
         <div>
           <p className="text-sm font-semibold">UColor</p>
           <ul className="mt-3 space-y-2 text-sm text-neutral-600">
             <li><Link href="/analyze" className="hover:text-neutral-900">Өнгөө тодорхойлох</Link></li>
-            <li><a href="/#how" className="hover:text-neutral-900">Хэрхэн ажилладаг</a></li>
-            <li><a href="/#seasons" className="hover:text-neutral-900">12 улирал</a></li>
+            <li><a href="/#how" className="hover:text-neutral-900">Хэрхэн тодорхойлдог вэ</a></li>
+            <li><a href="/#seasons" className="hover:text-neutral-900">12 өнгөний төрөл</a></li>
           </ul>
         </div>
         <div>

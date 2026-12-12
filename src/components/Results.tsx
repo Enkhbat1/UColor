@@ -123,14 +123,14 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
               {seasonId === view.season ? <>Баяр хүргэе! Та бол <b>{s.name}</b>. Миний ороолт шиг өнгөнүүд танд зохино.</> : <>Энэ бол <b>{s.name}</b>-ын палитр.</>}
             </p>
           </div>
-          <p className="text-sm font-semibold uppercase tracking-wider text-[var(--brand)]">{s.family} · таны улирал</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-[var(--brand)]">{s.family} · таны өнгөний төрөл</p>
           <h2 className="font-display mt-1 text-4xl font-semibold tracking-tight">{s.name}</h2>
           <p className="mt-2 text-neutral-600">{s.summary}</p>
 
           <div className="mt-5 grid grid-cols-3 gap-2 text-sm">
             <Trait label="Арьс" value={view.depthLabel} swatch={view.skinHex} />
             <Trait label="Суурь өнгө" value={view.undertone} />
-            <Trait label="Тодосгол" value={a ? (a.traits.clarity > 0.25 ? "Өндөр" : a.traits.clarity < -0.25 ? "Зөөлөн" : "Дунд") : "—"} />
+            <Trait label="Ялгарал" value={a ? (a.traits.clarity > 0.25 ? "Өндөр" : a.traits.clarity < -0.25 ? "Зөөлөн" : "Дунд") : "—"} />
           </div>
 
           {conf != null && (

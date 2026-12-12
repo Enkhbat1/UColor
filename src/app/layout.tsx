@@ -7,8 +7,8 @@ const inter = Inter({ subsets: ["latin", "cyrillic", "cyrillic-ext"], variable: 
 const lora = Lora({ subsets: ["latin", "cyrillic", "cyrillic-ext"], variable: "--font-lora", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "UColor — Танд зохих өнгийг олоорой",
-  description: "Арьс, нүд, үсний өнгөөр тань 12 улирлын өнгөний төрлийг тодорхойлж, хувцас, нүүр будалт, гоёлын өнгийг санал болгоно. Зураг тань төхөөрөмжөөс гарахгүй.",
+  title: "UColor — Танд төгс зохирох өнгийг олоорой",
+  description: "UColor таны арьс, нүд, үсний өнгөнд тулгуурлан хувийн өнгөний төрлийг тань тодорхойлж, хувцас, нүүр будалт, гоёл чимэглэлд тань хамгийн их зохирох өнгийг санал болгоно. Зураг тань төхөөрөмжөөс гарахгүй.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fdf6f8" };

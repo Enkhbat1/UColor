@@ -24,7 +24,7 @@ export const BUSINESS = {
   /** How fast we answer, in working days. */
   replyDays: 1,
   /** Date the legal texts were last updated. */
-  legalUpdated: "2026-12-04",
+  legalUpdated: "2026-12-12",
 };
 
 /** Price of the PDF color book in MNT. Unset → the book stays free and QPay is off. */
@@ -41,6 +41,8 @@ export const mnt = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})
 export const REFUND = {
   /** Days after payment the customer can ask for a refund. */
   requestDays: 14,
+  /** Working days we have to fix a delivery problem before refunding. */
+  fixDays: 3,
   /** Working days to decide on a request. */
   decideDays: 3,
   /** Working days to return the money once approved. */

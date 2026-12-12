@@ -24,7 +24,7 @@ export function resultEmail(r: { season: SeasonId; runnerUp: SeasonId; skinHex: 
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#fdf6f8"><tr><td align="center" style="padding:24px 12px">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:24px;padding:28px">
     <tr><td style="font:700 22px Arial,sans-serif;color:#c2456e">UColor</td></tr>
-    <tr><td style="padding-top:20px;font:600 12px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#c2456e">${esc(s.family)} · таны улирал</td></tr>
+    <tr><td style="padding-top:20px;font:600 12px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#c2456e">${esc(s.family)} · таны өнгөний төрөл</td></tr>
     <tr><td style="font:600 34px Georgia,serif;color:#3b1d2a;padding-top:4px">${esc(s.name)}</td></tr>
     <tr><td style="font:15px/1.5 Arial,sans-serif;color:#5b4651;padding-top:8px">${esc(s.summary)}</td></tr>
     ${withBook ? `<tr><td style="padding-top:14px"><div style="background:#fdf6f8;border-radius:14px;padding:12px 14px;font:14px/1.5 Arial,sans-serif;color:#3b1d2a">📎 <b>Хувийн өнгөний ном (PDF)</b> хавсралтаар ирлээ: палитр, хувцас, үс, нүүр будалт, хумс, хослол, халаасны карт — 11 хуудас. Хэвлэхдээ A4, «100%» сонгоорой.</div></td></tr>` : ""}
@@ -46,7 +46,7 @@ export function resultEmail(r: { season: SeasonId; runnerUp: SeasonId; skinHex: 
       Та UColor-д нэвтэрч үр дүнгээ имэйлээр авахыг хүссэн тул энэ захидлыг илгээв.
     </td></tr>
   </table></td></tr></table></body></html>`;
-  const text = `UColor — таны улирал: ${s.name}\n\n${s.summary}\n\nТод өнгө: ${s.accents.join(", ")}\nСаармаг: ${s.neutrals.join(", ")}\nЗайлсхийх: ${s.avoid.join(", ")}\n\n${link}`;
+  const text = `UColor — таны өнгөний төрөл: ${s.name}\n\n${s.summary}\n\nТод өнгө: ${s.accents.join(", ")}\nСаармаг: ${s.neutrals.join(", ")}\nЗайлсхийх: ${s.avoid.join(", ")}\n\n${link}`;
   return { subject: `Таны өнгө: ${s.name} — UColor`, html, text };
 }
 
