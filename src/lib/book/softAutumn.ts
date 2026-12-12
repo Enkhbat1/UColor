@@ -1,12 +1,12 @@
-// "Намрын зөөлөн" (Soft Autumn) — transcribed exactly from the reference book (autumn1.pdf).
+// Soft Autumn — transcribed exactly from the reference book (autumn1.pdf).
 // Other seasons are generated in generate.ts using the same structure.
 import { Book, sw, hx } from "./types";
 
 const S = (s: string) => sw(s);
 
 export const SOFT_AUTUMN: Book = {
-  title: "Намрын зөөлөн",
-  caps: "НАМРЫН ЗӨӨЛӨН",
+  title: "Soft Autumn",
+  caps: "SOFT AUTUMN",
   keywords: "Зөөлөн · Бүдэг · Дулаавтар",
   fan: hx("b8933f e3b27a e8a98a dc8b73 c98f82 8e5a52 9c7a7e 8c6b74 7a8c94 5e8c83 4f7c74"),
   coverBlobs: ["#eed6bc", "#d3e1db"],

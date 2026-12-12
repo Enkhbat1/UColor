@@ -120,7 +120,7 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
           <div className="mb-4 flex items-end gap-3">
             <Mascot pose={seasonId === view.season ? "cheer" : "idle"} scarf={good} className="h-24 sm:h-28" />
             <p className="mb-4 rounded-2xl rounded-bl-md bg-white px-4 py-3 text-sm font-medium text-neutral-800 shadow-sm ring-1 ring-neutral-200">
-              {seasonId === view.season ? <>Баяр хүргэе! Та бол <b>{s.name}</b>. Миний ороолт шиг өнгөнүүд танд зохино.</> : <>Энэ бол <b>{s.name}</b>-ын палитр.</>}
+              {seasonId === view.season ? <>Баяр хүргэе! Та бол <b>{s.name}</b>. Миний ороолт шиг өнгөнүүд танд зохино.</> : <>Энэ бол <b>{s.name}</b> төрлийн палитр.</>}
             </p>
           </div>
           <p className="text-sm font-semibold uppercase tracking-wider text-[var(--brand)]">{s.family} · таны өнгөний төрөл</p>

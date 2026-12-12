@@ -17,7 +17,7 @@ export interface Look { t: string; colors: string[]; d: string }
 export type MetalMark = "ok" | "maybe" | "no";
 
 export interface Book {
-  title: string;                 // "Намрын зөөлөн"
+  title: string;                 // "Soft Autumn"
   caps: string;                  // header line: "НАМРЫН ЗӨӨЛӨН"
   keywords: string;              // "Зөөлөн · Бүдэг · Дулаавтар"
   fan: string[];                 // cover fan, 11 colors left→right

@@ -10,7 +10,7 @@ export function todayMn() {
   return p.replace(/-/g, ".");
 }
 
-/** Download-safe file name, e.g. "UColor - Намрын зөөлөн.pdf". */
+/** Download-safe file name, e.g. "UColor - Soft Autumn.pdf". */
 export const bookFileName = (season: SeasonId) => `UColor - ${bookFor(season).title}.pdf`;
 
 // Books without a name are identical for everyone on a given day, so keep a few in memory.

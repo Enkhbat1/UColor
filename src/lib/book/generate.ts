@@ -1,7 +1,7 @@
 // Builds a Book for any season. Soft Autumn uses the hand-made reference data; the other
 // seasons are assembled from the named-color library by scoring each color against the
 // season's lightness, chroma and temperature, with season-specific wording.
-import { SeasonId } from "../palettes";
+import { SEASONS, SeasonId } from "../palettes";
 import { hexToLab, chroma, hue, deltaE } from "../color";
 import { Book, Sw, Look, MetalMark, sw, hx } from "./types";
 import { LIB, LibColor, Fam } from "./library";
@@ -31,8 +31,6 @@ const P: Record<SeasonId, Profile> = {
   "bright-winter": { family: "winter", kind: "bright", L: [40, 72], C: [60, 115], warm: false, tw: 1.5 },
 };
 
-const GEN: Record<Family, string> = { spring: "Хаврын", summer: "Зуны", autumn: "Намрын", winter: "Өвлийн" };
-const KIND: Record<Kind, string> = { light: "цайвар", true: "жинхэнэ", bright: "тод", soft: "зөөлөн", deep: "гүн" };
 const KEYWORDS: Record<SeasonId, string> = {
   "light-spring": "Цайвар · Гэгээлэг · Дулаан",
   "true-spring": "Дулаан · Тод · Алтлаг",
@@ -439,8 +437,8 @@ function build(id: SeasonId): Book {
   const tint = (h: string, k: number) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) + (255 - parseInt(h.slice(i, i + 2), 16)) * k).toString(16).padStart(2, "0")).join("");
 
   return {
-    title: `${GEN[p.family]} ${KIND[p.kind]}`,
-    caps: `${GEN[p.family]} ${KIND[p.kind]}`.toUpperCase(),
+    title: SEASONS[id].name,
+    caps: SEASONS[id].name.toUpperCase(),
     keywords: KEYWORDS[id],
     fan,
     coverBlobs: [tint(fan[0], 0.6), tint(fan[10], 0.7)],
