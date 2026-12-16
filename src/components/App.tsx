@@ -12,7 +12,6 @@ import { accountsEnabled, fetchResult, useSession } from "@/lib/account";
 import { paymentsEnabled } from "@/lib/business";
 import { labToHex } from "@/lib/color";
 import type { ResultPayload } from "@/lib/resultTypes";
-import SignIn from "./SignIn";
 
 type Stage = "start" | "camera" | "analyzing" | "quiz" | "result";
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -58,9 +57,7 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const session = useSession();
-  const [guest, setGuest] = useState(false);
-  // With accounts configured, the main flow is: sign in with Gmail → photo → quiz → result emailed.
-  const needSignIn = accountsEnabled() && !session && !guest;
+  // Flow: photo → quiz → sign in with Gmail (only when opening the result) → pay.
 
   // Warm up the model right away so analysis feels instant; open shared results from the URL hash.
   useEffect(() => {
@@ -186,7 +183,7 @@ export default function App() {
           className={`mx-auto max-w-2xl rounded-[2rem] p-1 transition ${dragging ? "bg-[var(--brand)]/10 ring-2 ring-[var(--brand)]" : ""}`}
         >
           <MascotSay pose={error ? "sad" : "wave"} scarf="#C2456E" size="h-24 sm:h-28" eager className="mx-auto mb-6 w-fit">
-            {error ? <span role="alert" className="text-red-800">Өө… {error}</span> : needSignIn ? "Сайн уу! Нэвтэрчихвэл өнгийг тань олоод Gmail рүү тань илгээнэ." : "Сайн уу! Би таны өнгийг олоход тусална. Хоёр минут л болно."}
+            {error ? <span role="alert" className="text-red-800">Өө… {error}</span> : "Сайн уу! Би таны өнгийг олоход тусална. Хоёр минут л болно."}
           </MascotSay>
           <div className="text-center">
             <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-600 ring-1 ring-neutral-200">
@@ -200,16 +197,7 @@ export default function App() {
             </p>
           </div>
 
-          {needSignIn ? (
-            <div className="mx-auto mt-8 max-w-sm rounded-3xl bg-white p-6 text-center ring-1 ring-neutral-200">
-              <p className="font-semibold">Эхлээд Gmail-ээрээ нэвтэрнэ үү</p>
-              <p className="mt-1 text-sm text-neutral-500">Шинжилгээ дуусмагц таны өнгөний палитрыг Gmail рүү тань шууд илгээнэ.</p>
-              <div className="mt-5">{session === undefined ? <p className="text-sm text-neutral-400">Ачаалж байна…</p> : <SignIn compact next="/analyze" />}</div>
-              <button onClick={() => setGuest(true)} className="mt-5 text-xs text-neutral-400 underline hover:text-neutral-600">
-                Нэвтрэхгүйгээр үргэлжлүүлэх (үр дүн имэйлээр ирэхгүй)
-              </button>
-            </div>
-          ) : (<>
+          <>
           {session?.user.email && (
             <p className="mt-6 text-center text-sm text-neutral-600">
               ✉️ Үр дүн <b>{session.user.email}</b> руу ирнэ
@@ -230,14 +218,14 @@ export default function App() {
           <p className="mt-3 text-center text-sm text-neutral-500">
             Эсвэл зургаа энд чирж оруулах / буулгах (Ctrl+V) · JPEG, PNG, WebP · 10 МБ хүртэл
           </p>
-          </>)}
+          </>
 
           <ol className="mt-10 grid gap-4 text-sm sm:grid-cols-3">
             {[
               ["1", "Зураг", "Камераар авах эсвэл бэлэн зургаа оруулна."],
               ["2", "18 богино асуулт", "Хариулт бүрийг нэг товшилтоор. Нийт 1 орчим минут."],
-              accountsEnabled() && !guest
-                ? ["3", "Gmail-ээр авна", "Палитр тань имэйлд ирж, хүссэн үедээ нээж харна."]
+              accountsEnabled()
+                ? ["3", "Нэвтэрч, үр дүнгээ нээнэ", "Gmail-ээрээ нэвтэрч, төлбөрөө төлөөд үр дүнгээ харна."]
                 : ["3", "Өнгөө турш", "Зохих ба зайлсхийх өнгийг өөрийн зураг дээр харьцуулна."],
             ].map(([n, t, d]) => (
               <li key={n} className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
