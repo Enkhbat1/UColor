@@ -24,7 +24,7 @@ export const BUSINESS = {
   /** How fast we answer, in working days. */
   replyDays: 1,
   /** Date the legal texts were last updated. */
-  legalUpdated: "2026-12-12",
+  legalUpdated: "2026-12-16",
 };
 
 /** Price of the PDF color book in MNT. Unset → the book stays free and QPay is off. */

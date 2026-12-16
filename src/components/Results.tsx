@@ -12,22 +12,56 @@ import { SEASONS, METALS, SeasonId } from "@/lib/palettes";
 import { colorName, textOn } from "@/lib/color";
 import type { AnalysisResult } from "@/lib/analyze";
 import { encodeShare } from "@/lib/share";
+import type { ResultPayload } from "@/lib/resultTypes";
 import { exportPaletteCard } from "@/lib/exportCard";
 
+/** The photo's measurements with the server's verdict on top (traits here are the photo blended with the quiz). */
+export interface ResultAnalysis extends AnalysisResult {
+  confidence: number;
+  quiz: { answered: number; photoSeason: SeasonId };
+}
+
+/** An unlocked result. It exists in the browser only after /api/result said so (or a share link carried it). */
 export interface ResultView {
   season: SeasonId;
   runnerUp: SeasonId;
   skinHex: string;
   undertone: string;
   depthLabel: string;
-  analysis?: AnalysisResult; // absent when opened from a share link
+  analysis?: ResultAnalysis; // absent when opened from a share link
+  /** /api/result unlocked this one, so the order list needs no second check. */
+  verified?: boolean;
 }
 
-export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
+/** A result that is still locked. By design it has no season, runner-up, traits or colors, so none can leak. */
+export interface LockedView {
+  locked: true;
+  /** The numbers to buy with. Absent for a shared link. */
+  payload?: ResultPayload;
+  /** What BuyBook parks in sessionStorage for the sign-in round-trip. */
+  resume: string;
+}
+
+export default function Results({ view, portrait, onRestart, onDeletePhoto, onPaid }: {
+  view: ResultView | LockedView;
+  portrait: string | null;
+  onRestart: () => void;
+  onDeletePhoto: () => void;
+  /** Called when a purchase completes: the page asks the server for the unlocked result. */
+  onPaid: () => void;
+}) {
+  if ("locked" in view) {
+    return <Locked view={view} portrait={portrait} checking={false} onRestart={onRestart} onDeletePhoto={onDeletePhoto} onPaid={onPaid} />;
+  }
+  return <ResultsOpen view={view} portrait={portrait} onRestart={onRestart} onDeletePhoto={onDeletePhoto} onPaid={onPaid} />;
+}
+
+function ResultsOpen({ view, portrait, onRestart, onDeletePhoto, onPaid }: {
   view: ResultView;
   portrait: string | null;
   onRestart: () => void;
   onDeletePhoto: () => void;
+  onPaid: () => void;
 }) {
   const [seasonId, setSeasonId] = useState<SeasonId>(view.season);
   const s = SEASONS[seasonId];
@@ -76,10 +110,10 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
   const conf = a ? Math.round(a.confidence * 100) : null;
 
   // Paid mode: nothing about the result is shown until this season's book is paid for.
-  if (paid !== true) {
+  if (paid === undefined || (paid !== true && !view.verified)) {
     return (
-      <Locked view={view} portrait={portrait} checking={paid === undefined}
-        onRestart={onRestart} onDeletePhoto={onDeletePhoto} onPaid={recheckPaid} />
+      <Locked view={{ locked: true, resume: location.hash }} portrait={portrait} checking={paid === undefined}
+        onRestart={onRestart} onDeletePhoto={onDeletePhoto} onPaid={() => { recheckPaid(); onPaid(); }} />
     );
   }
 
@@ -145,8 +179,8 @@ export default function Results({ view, portrait, onRestart, onDeletePhoto }: {
           {a?.quiz && (
             <p className="mt-1 text-xs text-neutral-500">
               Зургийн шинжилгээ + {a.quiz.answered} асуултын хариултыг нэгтгэсэн
-              {a.quiz.photoSeason !== view.season && SEASONS[a.quiz.photoSeason as SeasonId] && (
-                <> · зөвхөн зургаар: {SEASONS[a.quiz.photoSeason as SeasonId].name}</>
+              {a.quiz.photoSeason !== view.season && SEASONS[a.quiz.photoSeason] && (
+                <> · зөвхөн зургаар: {SEASONS[a.quiz.photoSeason].name}</>
               )}
             </p>
           )}
@@ -353,7 +387,7 @@ function usePaid(session: Session | null | undefined): [boolean | undefined, Set
 
 /** What a visitor sees before paying: no season, colors or traits — only the offer. */
 function Locked({ view, portrait, checking, onRestart, onDeletePhoto, onPaid }: {
-  view: ResultView;
+  view: LockedView;
   portrait: string | null;
   checking: boolean;
   onRestart: () => void;
@@ -383,8 +417,7 @@ function Locked({ view, portrait, checking, onRestart, onDeletePhoto, onPaid }: 
         </div>
       </div>
       {buying && (
-        <BuyBook season={view.season} hideSeason onPaid={onPaid} onClose={() => setBuying(false)}
-          resumeUrl={encodeShare({ season: view.season, runnerUp: view.runnerUp, skinHex: view.skinHex, undertone: view.undertone, depthLabel: view.depthLabel })} />
+        <BuyBook payload={view.payload} resume={view.resume} onPaid={onPaid} onClose={() => setBuying(false)} />
       )}
     </div>
   );

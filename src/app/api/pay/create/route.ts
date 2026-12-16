@@ -1,10 +1,11 @@
-// POST /api/pay/create { season } → a QPay invoice for the PDF color book (or the already-paid order).
+// POST /api/pay/create { payload, accept } → a QPay invoice for the PDF color book (or the already-paid order).
 // The signed-in user is taken from the Supabase token; the price comes from the server, never the client.
+// The browser sends the numbers behind its result, never a season: the server works the season out itself.
 import { NextResponse } from "next/server";
-import { SEASONS, SeasonId } from "@/lib/palettes";
 import { paymentsEnabled } from "@/lib/business";
 import { dbConfigured, displayName, rateLimiter, sharedLimited, userFromRequest } from "@/lib/server/db";
 import { qpayConfigured } from "@/lib/server/qpay";
+import { computeResult, parseResultPayload } from "@/lib/server/result";
 import { openOrder, publicOrder, siteUrl } from "@/lib/server/orders";
 
 export const runtime = "nodejs";
@@ -21,8 +22,8 @@ export async function POST(req: Request) {
 
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return fail(400, "Буруу хүсэлт."); }
-  const season = String(b.season ?? "");
-  if (!(season in SEASONS)) return fail(400, "Буруу улирал.");
+  const payload = parseResultPayload(b.payload);
+  if (!payload) return fail(400, "Буруу хүсэлт.");
   if (b.accept !== true) return fail(400, "Үйлчилгээний нөхцөл, буцаалтын журмыг зөвшөөрнө үү.");
   if (limited(user.id) || await sharedLimited(`pay:user:${user.id}`, 10, 3600)) return fail(429, "Хэт олон хүсэлт. Түр хүлээгээд дахин оролдоно уу.");
 
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
     return fail(503, "Төлбөрийн үйлчилгээ одоогоор идэвхгүй байна.");
   }
   try {
-    const order = await openOrder({ id: user.id, email: user.email, name: displayName(user) }, season as SeasonId, site);
+    const order = await openOrder({ id: user.id, email: user.email, name: displayName(user) }, computeResult(payload).season, site);
     return NextResponse.json(publicOrder(order));
   } catch (e) {
     console.error("pay/create", e);

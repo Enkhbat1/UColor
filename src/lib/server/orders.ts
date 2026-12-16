@@ -7,7 +7,7 @@ import { cancelInvoice, checkInvoice, createEbarimt, createInvoice, ebarimtEnabl
 import { sendMail } from "./mail";
 import { receiptEmail } from "../emailTemplate";
 import { bookPdf, bookFileName } from "../book/pdf";
-import { SEASONS, SeasonId } from "../palettes";
+import type { SeasonId } from "../palettes";
 import { BOOK_PRICE, BUSINESS, mnt } from "../business";
 
 export interface Order {
@@ -75,13 +75,22 @@ export async function openOrder(user: { id: string; email: string; name?: string
   const paid = await paidOrderFor(user.id, season);
   if (paid) return paid;
 
-  const pending = await rest<Order[]>(`orders?user_id=eq.${enc(user.id)}&season=eq.${enc(season)}&status=eq.pending&order=created_at.desc&limit=1&select=*`);
+  // Any open invoice of this user is reused whatever the season was: if it were matched by season, whether the
+  // same order came back would tell the buyer which results share a season before they pay.
+  const pending = await rest<Order[]>(`orders?user_id=eq.${enc(user.id)}&status=eq.pending&order=created_at.desc&limit=1&select=*`);
   if (pending[0]) {
     // It may have been paid while the user was away.
     const synced = await syncPayment(pending[0]);
     if (synced.status === "paid") return synced;
     const fresh = Date.now() - new Date(synced.created_at).getTime() < 24 * 3600_000;
-    if (synced.amount === BOOK_PRICE && synced.invoice && fresh) return synced;
+    if (synced.amount === BOOK_PRICE && synced.invoice && fresh) {
+      // Same open invoice, but the book it delivers must match the result just computed. Always the same work,
+      // whether or not the season changed, so the response doesn't reveal it.
+      const [moved] = await rest<Order[]>(`orders?id=eq.${synced.id}&status=eq.pending`, { method: "PATCH", prefer: "return=representation", body: { season, updated_at: now() } });
+      await logEvent(synced.id, "season_set", { from: synced.season, to: season });
+      if (moved) return moved;
+      return (await getOrder(synced.id)) ?? synced;
+    }
     await rest(`orders?id=eq.${synced.id}&status=eq.pending`, { method: "PATCH", body: { status: "expired", updated_at: now() } });
     await logEvent(synced.id, "expired", { reason: fresh ? "replaced (price changed or no invoice)" : "older than 24h" });
     // Cancel the old QR at QPay so nobody pays twice. If it fails, a late payment is still delivered (syncPayment).
@@ -103,7 +112,7 @@ export async function openOrder(user: { id: string; email: string; name?: string
     const inv = await createInvoice({
       senderInvoiceNo: order.order_no,
       receiverCode: "terminal",
-      description: `UColor өнгөний ном — ${SEASONS[season].name} (${order.order_no})`,
+      description: `UColor өнгөний ном (${order.order_no})`,
       amount: order.amount,
       callbackUrl: `${siteUrl}/api/pay/callback?order=${order.id}`,
     });
@@ -191,10 +200,10 @@ export async function markDelivered(orderId: string) {
   await rest(`orders?id=eq.${orderId}&delivered_at=is.null`, { method: "PATCH", body: { delivered_at: now(), updated_at: now() } });
 }
 
-/** What the browser is allowed to see about an order. */
+/** What the browser is allowed to see about an order. The season (the color type) is shown only once it is paid. */
 export function publicOrder(o: Order) {
   return {
-    id: o.id, orderNo: o.order_no, season: o.season, amount: o.amount, status: o.status,
+    id: o.id, orderNo: o.order_no, season: o.status === "paid" ? o.season : null, amount: o.amount, status: o.status,
     paidAt: o.paid_at, deliveredAt: o.delivered_at, createdAt: o.created_at,
     invoice: o.status === "pending" && o.invoice
       ? { qrImage: o.invoice.qr_image, qrText: o.invoice.qr_text, shortUrl: o.invoice.qPay_shortUrl ?? null, banks: (o.invoice.urls ?? []).map((u) => ({ name: u.name, logo: u.logo, link: u.link })) }

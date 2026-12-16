@@ -1,15 +1,17 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Camera from "./Camera";
-import Results, { ResultView } from "./Results";
+import Results, { LockedView, ResultView } from "./Results";
 import Quiz from "./Quiz";
 import { Mascot, MascotSay } from "./Mascot";
-import { classify } from "@/lib/classify";
-import { Answers, combineTraits, scoreQuiz } from "@/lib/quiz";
+import { Answers } from "@/lib/quiz";
 import { loadLandmarker } from "@/lib/face";
 import { analyzeCanvas, toCanvas, NoFaceError, AnalysisResult } from "@/lib/analyze";
 import { decodeShare } from "@/lib/share";
-import { accountsEnabled, useSession } from "@/lib/account";
+import { accountsEnabled, fetchResult, useSession } from "@/lib/account";
+import { paymentsEnabled } from "@/lib/business";
+import { labToHex } from "@/lib/color";
+import type { ResultPayload } from "@/lib/resultTypes";
 import SignIn from "./SignIn";
 
 type Stage = "start" | "camera" | "analyzing" | "quiz" | "result";
@@ -30,10 +32,25 @@ function portraitURL(src: HTMLCanvasElement, face: AnalysisResult["face"]): Prom
   return new Promise((res) => c.toBlob((b) => res(URL.createObjectURL(b!)), "image/jpeg", 0.9));
 }
 
+/** The numbers parked across a sign-in redirect (payload JSON); anything malformed is dropped, the server re-checks it anyway. */
+function parsePayload(s: string): ResultPayload | null {
+  if (!s.startsWith("{")) return null;
+  try {
+    const p = JSON.parse(s);
+    return p && typeof p === "object" && p.skin && typeof p.answers === "object" ? (p as ResultPayload) : null;
+  } catch { return null; }
+}
+
 export default function App() {
   const [stage, setStage] = useState<Stage>("start");
   const [error, setError] = useState<string | null>(null);
+  // The result page shows `view` (unlocked: only after the server says so) or a locked placeholder with no season in it.
   const [view, setView] = useState<ResultView | null>(null);
+  const [payload, setPayload] = useState<ResultPayload | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [resolving, setResolving] = useState(false);
+  const [unlockTick, setUnlockTick] = useState(0);
+  const [resultErr, setResultErr] = useState<string | null>(null);
   const [portrait, setPortrait] = useState<string | null>(null);
   const [modelReady, setModelReady] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -57,8 +74,10 @@ export default function App() {
     // A guest who signs in to buy the book comes back here; their result was parked in sessionStorage.
     const resume = sessionStorage.getItem("ucolor:resume");
     if (resume) sessionStorage.removeItem("ucolor:resume");
-    const shared = decodeShare(location.hash) ?? (resume ? decodeShare(resume) : null);
+    const resumed = resume ? parsePayload(resume) : null;
+    const shared = decodeShare(location.hash) ?? (resume && !resumed ? decodeShare(resume) : null);
     if (shared) { setView(shared); setStage("result"); }
+    else if (resumed) { setPayload(resumed); setStage("result"); }
   }, []);
 
   // The photo lives only in memory; release it when replaced or when the tab closes.
@@ -84,16 +103,47 @@ export default function App() {
     }
   }, []);
 
+  // Only numbers go to the server; it alone decides the season (and withholds it until the user has paid).
   const finishQuiz = (answers: Answers) => {
     if (!photo) return;
-    const quiz = scoreQuiz(answers);
-    const traits = combineTraits(photo.traits, quiz, photo.lighting.ok);
-    const cls = classify(traits);
-    const a: AnalysisResult = { ...photo, ...cls, quiz: { answered: quiz.answered, photoSeason: photo.season } };
-    setView({ season: a.season, runnerUp: a.runnerUp, skinHex: a.skinHex, undertone: traits.undertone, depthLabel: traits.depthLabel, analysis: a });
+    setView(null); setLocked(false);
+    setPayload({ skin: photo.traits.skin, eyeL: photo.eyeL, hairL: photo.hairL, lightingOk: photo.lighting.ok, answers });
     setStage("result");
     topRef.current?.scrollIntoView({ behavior: "smooth" });
   };
+
+  // Ask the server for the result once we know who is asking. 402 → stay locked (nothing came back to show).
+  // Keyed by user id, not the session object: a token refresh must not re-run this (it would re-send the result email).
+  const sessionKey = session === undefined ? undefined : session?.user.id ?? null;
+  useEffect(() => {
+    if (stage !== "result" || !payload) return;
+    if (paymentsEnabled()) {
+      if (sessionKey === undefined) return;
+      if (sessionKey === null) { setView(null); setLocked(true); setResolving(false); return; }
+    }
+    let alive = true;
+    setResolving(true); setResultErr(null);
+    fetchResult(payload)
+      .then((r) => {
+        if (!alive) return;
+        setResolving(false);
+        if (!r) { setView(null); setLocked(true); return; }
+        setLocked(false);
+        setView({
+          season: r.season, runnerUp: r.runnerUp, skinHex: photo?.skinHex ?? labToHex(payload.skin),
+          undertone: r.traits.undertone, depthLabel: r.traits.depthLabel, verified: true,
+          analysis: photo ? { ...photo, traits: r.traits, confidence: r.confidence, quiz: { answered: r.answered, photoSeason: r.photoSeason } } : undefined,
+        });
+      })
+      .catch((e: Error) => {
+        if (!alive) return;
+        setResolving(false);
+        setView(null); setLocked(false); // drop the locked view so the error and retry button show (e.g. right after paying)
+        setResultErr(e.message);
+      });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, payload, sessionKey, unlockTick]);
 
   const onFile = useCallback(async (file?: File | null) => {
     if (!file) return;
@@ -121,7 +171,8 @@ export default function App() {
   }, [stage, onFile]);
 
   const restart = () => {
-    setPortrait(null); setView(null); setPhoto(null); setError(null); setStage("start");
+    setPortrait(null); setView(null); setPayload(null); setLocked(false); setResultErr(null); setPhoto(null); setError(null); setStage("start");
+    sessionStorage.removeItem("ucolor:resume");
     history.replaceState(null, "", location.pathname);
   };
 
@@ -139,7 +190,7 @@ export default function App() {
           </MascotSay>
           <div className="text-center">
             <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-600 ring-1 ring-neutral-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-green-500" /> Бүх шинжилгээ таны төхөөрөмж дээр
+              <span className="h-1.5 w-1.5 rounded-full bg-green-500" /> Зураг таны төхөөрөмжөөс гарахгүй
             </p>
             <h1 className="font-display mt-5 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
               Зургаа оруулаад эхэлцгээе
@@ -218,11 +269,24 @@ export default function App() {
         <Quiz portrait={portrait} onDone={finishQuiz} onCancel={restart} />
       )}
 
-      {stage === "result" && view && (
-        <Results view={view} portrait={portrait} onRestart={restart} onDeletePhoto={() => setPortrait(null)} />
+      {stage === "result" && (view || (locked && payload)) && (
+        <Results view={view ?? lockedView(payload!)} portrait={portrait} onRestart={restart}
+          onDeletePhoto={() => setPortrait(null)} onPaid={() => setUnlockTick((t) => t + 1)} />
       )}
+      {stage === "result" && !view && !locked && (resultErr ? (
+        <div role="alert" className="mx-auto max-w-md py-16 text-center text-sm text-red-800">
+          <p>{resultErr}</p>
+          <button onClick={() => setUnlockTick((t) => t + 1)} className="mt-3 font-semibold text-[var(--brand)] underline">Дахин оролдох</button>
+        </div>
+      ) : (
+        <p className="py-16 text-center text-sm text-neutral-400">{resolving || payload ? "Ачаалж байна…" : ""}</p>
+      ))}
     </div>
   );
+}
+
+function lockedView(payload: ResultPayload): LockedView {
+  return { locked: true, payload, resume: JSON.stringify(payload) };
 }
 
 function CameraIcon() {

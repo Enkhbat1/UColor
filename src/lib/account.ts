@@ -4,6 +4,8 @@
 import type { SupabaseClient, Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import type { SeasonId } from "./palettes";
+import type { ResultOk, ResultPayload } from "./resultTypes";
+import { paymentsEnabled } from "./business";
 import type { Product } from "./match";
 import catalog from "@/data/catalog.json";
 
@@ -130,9 +132,18 @@ async function json<T>(res: Response): Promise<T> {
   return body as T;
 }
 
-/** Opens (or reuses) a QPay invoice for the book of this season. */
-export async function createBookOrder(season: SeasonId): Promise<PublicOrder> {
-  return json(await authed("/api/pay/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ season, accept: true }) }));
+/** Opens (or reuses) a QPay invoice for the book. The server works out the season from the numbers; the browser never knows it. */
+export async function createBookOrder(payload: ResultPayload): Promise<PublicOrder> {
+  return json(await authed("/api/pay/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payload, accept: true }) }));
+}
+/** The color type, worked out on the server. `null` = not paid yet (nothing about the result is sent). Free mode needs no sign-in. */
+export async function fetchResult(payload: ResultPayload): Promise<ResultOk | null> {
+  const init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), cache: "no-store" as const };
+  let res: Response;
+  if (paymentsEnabled()) res = await authed("/api/result", init);
+  else { try { res = await fetch("/api/result", init); } catch { throw new Error(friendly("fetch")); } }
+  if (res.status === 402) return null;
+  return json<ResultOk>(res);
 }
 /** check=true also asks QPay (rate-limited on the server); otherwise only our database is read. */
 export async function bookOrderStatus(id: string, check = false): Promise<PublicOrder> {

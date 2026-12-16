@@ -3,17 +3,24 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { bookOrderStatus, createBookOrder, downloadPaidBook, useSession, PublicOrder } from "@/lib/account";
 import { BOOK_LIST_PRICE, BOOK_PRICE, BUSINESS, REFUND, mnt, onSale, salePercent } from "@/lib/business";
-import { SEASONS, SeasonId } from "@/lib/palettes";
+import { SEASONS } from "@/lib/palettes";
+import type { ResultPayload } from "@/lib/resultTypes";
 import SignIn from "./SignIn";
 import QPayLogo from "./QPayLogo";
 
-/** Checkout dialog for the paid PDF color book: sign in → accept terms → QPay QR / bank app → download. */
-export default function BuyBook({ season, resumeUrl, onClose, onPaid, hideSeason }: {
-  season: SeasonId; resumeUrl: string; onClose: () => void;
+/**
+ * Checkout dialog for the paid result + PDF color book: sign in → accept terms → QPay QR / bank app → download.
+ * The color type is never known here before payment: the order is made from the numbers and the server
+ * works the season out; the season appears only on a paid order.
+ */
+export default function BuyBook({ payload, resume, onClose, onPaid }: {
+  /** The numbers behind the result. Absent when the page was opened from a shared link (nothing to buy). */
+  payload?: ResultPayload;
+  /** What to restore after a sign-in redirect (the numeric payload as JSON, or a share link's hash). */
+  resume: string;
+  onClose: () => void;
   /** Called once the order is paid (the result page unlocks). */
   onPaid?: () => void;
-  /** Don't reveal the season before payment. */
-  hideSeason?: boolean;
 }) {
   const session = useSession();
   const [accept, setAccept] = useState(false);
@@ -21,7 +28,7 @@ export default function BuyBook({ season, resumeUrl, onClose, onPaid, hideSeason
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const polls = useRef(0);
-  const s = SEASONS[season];
+  const paidSeason = order?.status === "paid" && order.season ? SEASONS[order.season] : null;
 
   // Esc closes; a guest's result is parked so it reopens after the sign-in redirect.
   useEffect(() => {
@@ -31,11 +38,11 @@ export default function BuyBook({ season, resumeUrl, onClose, onPaid, hideSeason
   }, [onClose]);
   useEffect(() => {
     // Signed in without leaving the page (email code) → nothing to resume later.
-    if (session === null) sessionStorage.setItem("ucolor:resume", new URL(resumeUrl).hash);
+    if (session === null) sessionStorage.setItem("ucolor:resume", resume);
     else if (session) sessionStorage.removeItem("ucolor:resume");
     // Closing the dialog drops it too. (A Google sign-in leaves the page without unmounting, so it survives that.)
     return () => sessionStorage.removeItem("ucolor:resume");
-  }, [session, resumeUrl]);
+  }, [session, resume]);
 
   // While the invoice is open, read the order from our own database every 3 s (up to 15 min). QPay's callback
   // marks it paid there; QPay itself is only asked when the buyer presses the check button.
@@ -56,7 +63,8 @@ export default function BuyBook({ season, resumeUrl, onClose, onPaid, hideSeason
 
   const start = async () => {
     setBusy(true); setErr(null);
-    try { setOrder(await createBookOrder(season)); } catch (e) { setErr((e as Error).message); }
+    if (!payload) { setBusy(false); return; }
+    try { setOrder(await createBookOrder(payload)); } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   };
   const checkNow = async () => {
@@ -82,8 +90,8 @@ export default function BuyBook({ season, resumeUrl, onClose, onPaid, hideSeason
         className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-6 shadow-xl sm:rounded-3xl">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">{hideSeason && order?.status !== "paid" ? "Үр дүн + өнгөний ном (PDF)" : "Хувийн өнгөний ном · PDF"}</p>
-            <h2 id="buybook-title" className="font-display mt-1 text-2xl font-semibold">{hideSeason && order?.status !== "paid" ? "Таны өнгөний үр дүн" : s.name}</h2>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">{paidSeason ? "Хувийн өнгөний ном · PDF" : "Үр дүн + өнгөний ном (PDF)"}</p>
+            <h2 id="buybook-title" className="font-display mt-1 text-2xl font-semibold">{paidSeason ? paidSeason.name : "Таны өнгөний үр дүн"}</h2>
           </div>
           <button onClick={onClose} aria-label="Хаах" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-xl text-neutral-500 hover:bg-neutral-100">×</button>
         </div>
@@ -97,10 +105,12 @@ export default function BuyBook({ season, resumeUrl, onClose, onPaid, hideSeason
             </p>
             <div className="mt-5"><SignIn compact next="/analyze" /></div>
           </div>
+        ) : !order && !payload ? (
+          <p className="mt-4 text-sm text-neutral-600">Төлбөр төлөгдөөгүй байна. Эхлээд өөрийн шинжилгээгээ хийж, дараа нь үр дүнгээ нээнэ үү.</p>
         ) : !order ? (
           <div className="mt-4">
             <ul className="space-y-1.5 text-sm text-neutral-700">
-              {hideSeason && <li>• Таны улирал, палитр, металл, зайлсхийх өнгө — сайт дээр шууд нээгдэнэ</li>}
+              <li>• Таны улирал, палитр, металл, зайлсхийх өнгө — сайт дээр шууд нээгдэнэ</li>
               <li>• 11 хуудас: палитр, хувцас, үс, нүүр будалт, хумс, хослол, халаасны карт</li>
               <li>• Таны нэр бичигдсэн, A4 хэвлэхэд бэлэн</li>
               <li>• Төлсний дараа шууд татаж авах + <b>{session.user.email}</b> руу имэйлээр</li>

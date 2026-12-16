@@ -1,8 +1,8 @@
-// Full in-browser pipeline: landmarks → white balance → skin sampling → K-Means → traits → season.
+// Full in-browser pipeline: landmarks → white balance → skin sampling → K-Means → traits (the season is decided on the server).
 import type { NormalizedLandmark } from "@mediapipe/tasks-vision";
 import { Lab, lin8, linToLab, labToHex } from "./color";
 import { kmeans, Cluster } from "./kmeans";
-import { computeTraits, classify, Classification } from "./classify";
+import { computeTraits, Traits } from "./classify";
 import { getLandmarker, skinRegions, irisRegions, hairRegion, faceBox, forEachInEllipse, Ellipse } from "./face";
 
 export const MAX_SIDE = 960;
@@ -15,14 +15,17 @@ export interface LightingReport {
   cast: "none" | "warm" | "cool" | "green" | "magenta";
 }
 
-export interface AnalysisResult extends Classification {
+/** What the photo measured, on this device. It holds no season: that comes from /api/result. */
+export interface AnalysisResult {
+  traits: Traits;
+  /** Median lightness of the iris / hair regions: the inputs (with skin) the server needs. */
+  eyeL: number | null;
+  hairL: number | null;
   skinHex: string;
   clusters: { hex: string; weight: number; kept: boolean }[];
   lighting: LightingReport;
   face: { x: number; y: number; w: number; h: number };
   ms: number;
-  /** Set once the questionnaire has been blended in. */
-  quiz?: { answered: number; photoSeason: string };
 }
 
 export class NoFaceError extends Error {
@@ -152,9 +155,8 @@ export async function analyzeCanvas(canvas: HTMLCanvasElement): Promise<Analysis
   const hairL = median(Ls(hair.pts));
 
   const traits = computeTraits(lab, eyeL, hairL);
-  const cls = classify(traits);
   return {
-    ...cls,
+    traits, eyeL, hairL,
     skinHex: labToHex(lab),
     clusters: clusters.map((c, i) => ({ hex: labToHex(c), weight: c.weight, kept: kept[i] })),
     lighting: lightingReport(skin.lum, skin.clippedFrac, rawGains),
