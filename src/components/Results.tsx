@@ -402,11 +402,10 @@ function Locked({ view, portrait, checking, onRestart, onDeletePhoto, onPaid }: 
         <Mascot pose="cheer" scarf="#C2456E" className="mx-auto h-28" />
         <h2 className="font-display mt-3 text-3xl font-semibold tracking-tight">Таны үр дүн бэлэн боллоо!</h2>
         <p className="mt-2 text-neutral-600">Төлбөр төлсний дараа бүх үр дүн тань шууд нээгдэнэ.</p>
-        <ul className="mx-auto mt-5 max-w-sm space-y-2 text-left text-sm text-neutral-700">
-          {["Таны өнгөний улирал (12-оос)", "Тохирох өнгөний палитр, зайлсхийх өнгө", "Зохих металл, зургаар өнгө турших", "11 хуудас хувийн өнгөний ном (PDF) — имэйлээр автоматаар ирнэ", "Нэг удаа төлөхөд бүх улирал нээгдэнэ"].map((t) => (
-            <li key={t} className="flex items-start gap-2"><span aria-hidden className="text-[var(--brand)]">🔒</span>{t}</li>
-          ))}
-        </ul>
+        <BlurredPreview />
+        <p className="mt-4 text-sm text-neutral-600">
+          Өнгөний төрөл, палитр, зайлсхийх өнгө, металл — мөн 11 хуудас өнгөний ном (PDF) имэйлээр ирнэ.
+        </p>
         <button onClick={() => setBuying(true)}
           className="mt-6 w-full rounded-full bg-[var(--brand)] px-6 py-3.5 font-semibold text-white transition hover:opacity-90">
           Үр дүнгээ нээх · {onSale() && <s className="mr-1 font-normal opacity-70">{mnt(BOOK_LIST_PRICE)}</s>}{mnt(BOOK_PRICE)}
@@ -419,6 +418,37 @@ function Locked({ view, portrait, checking, onRestart, onDeletePhoto, onPaid }: 
       {buying && (
         <BuyBook payload={view.payload} resume={view.resume} onPaid={onPaid} onClose={() => setBuying(false)} />
       )}
+    </div>
+  );
+}
+
+/* Decoy colors for the blurred preview. Fixed and the same for everyone, mixed from all four seasons,
+   so nothing here hints at the visitor's own result (the real one is never in the browser before payment). */
+const DECOY = ["#E8A87C", "#9CB4CC", "#C06C84", "#6C8E5E", "#F3D9A4", "#7D5A50", "#B8A9C9", "#2F4858", "#E07A5F", "#81B29A", "#D4A5A5", "#3D405B"];
+
+/** A blurred stand-in for the result card: shape of what they will get, no real content. */
+function BlurredPreview() {
+  return (
+    <div className="relative mt-6 overflow-hidden rounded-2xl ring-1 ring-neutral-200">
+      <div aria-hidden className="pointer-events-none select-none p-5 blur-[4px]">
+        <div className="mx-auto h-6 w-44 rounded-full bg-neutral-300" />
+        <div className="mx-auto mt-2 h-3 w-28 rounded-full bg-neutral-200" />
+        <div className="mt-5 grid grid-cols-6 gap-2">
+          {DECOY.map((c) => <div key={c} className="aspect-square rounded-lg" style={{ background: c }} />)}
+        </div>
+        <div className="mt-4 flex justify-center gap-2">
+          {["#D4AF37", "#C0C0C0", "#B87333"].map((c) => <div key={c} className="h-6 w-14 rounded-full" style={{ background: c }} />)}
+        </div>
+        <div className="mt-4 space-y-2">
+          <div className="h-2.5 w-full rounded-full bg-neutral-200" />
+          <div className="h-2.5 w-4/5 rounded-full bg-neutral-200" />
+        </div>
+      </div>
+      <div className="absolute inset-0 grid place-items-center bg-white/20">
+        <span className="whitespace-nowrap rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-neutral-700 shadow-sm ring-1 ring-neutral-200">
+          Төлбөр төлсний дараа нээгдэнэ
+        </span>
+      </div>
     </div>
   );
 }
